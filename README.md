@@ -127,7 +127,7 @@ Para rendir un examen en la réplica y ver el análisis en el panel hacen falta 
 
 | Pieza | Puerto | Qué es |
 |---|---|---|
-| MySQL | 3306 | contenedor `samce_mysql`, con las migraciones hasta la 010 |
+| MySQL | 3306 | contenedor `samce_mysql`, con las migraciones hasta la 011 |
 | Backend | 8080 | `samce-backend`, compilado con Go |
 | Motor de análisis | 8001 | contenedor `samce-motor-local`, con el modelo 1.3.0 |
 | Moodle | 8000 | la réplica (`moodle-docker-webserver-1`) |
@@ -141,17 +141,20 @@ Las carpetas son las de la PC donde se armó la réplica (`C:\dev\...`); en otra
 docker start samce_mysql moodle-docker-db-1 moodle-docker-mailpit-1 moodle-docker-webserver-1 samce-motor-local
 ```
 
-**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`, y la 010 si esta consulta devuelve una fila:
+**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`; la 010, si la consulta de columnas devuelve una fila; y la 011, si existe la tabla `session_alert_history`:
 
 ```powershell
-docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_a%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since';"
+docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_a%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since'; SHOW TABLES LIKE 'session_alert_history';"
 ```
 
-Para una que falte, desde la carpeta de `samce-backend` (la clave, sin escribir aquí):
+Para una que falte, desde la carpeta de `samce-backend` (la clave, sin escribir aquí), se copia el archivo al contenedor y se aplica adentro. PowerShell no acepta `<` para pasarle un archivo a un comando, y la copia llega byte por byte, con las tildes intactas:
 
 ```powershell
-docker exec -i samce_mysql mysql -uroot -p<clave> samce < migrations/0xx_nombre.sql
+docker cp migrations/0xx_nombre.sql samce_mysql:/tmp/migracion.sql
+docker exec samce_mysql sh -c "mysql -uroot -p<clave> --default-character-set=utf8mb4 samce < /tmp/migracion.sql"
 ```
+
+Se aplican en orden, una por vez. La 011 se puede volver a correr sin efecto: no duplica la tabla ni las filas que copia.
 
 **3. Motor en el puerto 8001.** La imagen se construye desde la raíz de `samce-ml-engine` y fija las versiones con que se entrenó el modelo (ver su README, «Con Docker, junto a la réplica local»):
 
@@ -194,13 +197,14 @@ Hay tres copias del complemento y conviene no confundirlas:
 
 - `samce-moodle-plugin` es el original (la rama `main`).
 - `plugins/local_samce` de este repositorio es la copia que instala el Moodle de Railway.
-- La réplica local usa `C:\dev\samce\moodle\local\samce`, una carpeta de la PC donde se armó, que no es un repositorio. Se actualiza copiando encima la raíz de `samce-moodle-plugin` (en `main`, o `plugins/local_samce` de este repositorio) y corriendo la actualización:
+- La réplica local usa `C:\dev\samce\moodle\local\samce`, una carpeta de la PC donde se armó, que no es un repositorio. Se actualiza copiando encima la raíz de `samce-moodle-plugin` (en `main`, o `plugins/local_samce` de este repositorio) y corriendo la actualización dentro del contenedor de Moodle, con las cachés purgadas después:
 
 ```powershell
-php admin/cli/upgrade.php --non-interactive
+docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php --non-interactive
+docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la 0.3.28 (`version` 2026102201).
+La versión instalada tiene que ser la 0.3.29 (`version` 2026102202).
 
 ### Si no se captura nada
 
