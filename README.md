@@ -89,7 +89,7 @@ según cómo se clonó el complemento, es una carpeta o un archivo.
 ## Los cuatro pasos
 
 ```powershell
-git clone <URL-de-este-repositorio> C:\dev\samce-entorno-moodle
+git clone URL_DE_ESTE_REPOSITORIO C:\dev\samce-entorno-moodle
 cd C:\dev\samce-entorno-moodle\scripts
 
 .\0_instalar_entorno.ps1     # Docker, Moodle, tema y contenido de prueba
