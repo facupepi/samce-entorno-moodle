@@ -46,10 +46,12 @@ el complemento de la semana pasada. Para comprobar que está al día, con los do
 repositorios clonados al lado:
 
 ```bash
-diff -r plugins/local_samce ../samce-moodle-plugin      --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules
+diff -r plugins/local_samce ../samce-moodle-plugin      --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs
 ```
 
-Sin salida quiere decir que la copia coincide con el original. Si aparece algo,
+Sin salida quiere decir que la copia coincide con el original. `README.md` y
+`docs` quedan fuera de la comparación porque la copia tiene los suyos, distintos
+de los del complemento. Si aparece algo,
 se copia de nuevo y se sube `$plugin->version` en `version.php`, que es lo que
 hace que Moodle registre la actualización al arrancar.
 

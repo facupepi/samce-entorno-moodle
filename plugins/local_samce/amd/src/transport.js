@@ -9,7 +9,8 @@
  * ensuciarlo con mensajes ajenos al cuestionario.
  *
  * Nunca lanza ni rechaza: todo resultado, incluidas las fallas, sale como un
- * estado ('ok', 'disabled', 'rejected' o 'retry').
+ * estado ('ok', 'disabled', 'rejected' o 'retry', y en send() también
+ * 'unreachable').
  *
  * @module     local_samce/transport
  * @copyright  SAMCE
@@ -21,6 +22,14 @@ define('local_samce/transport', [], function() {
     var ACCEPT_METHOD = 'local_samce_accept_notice';
     var DEFAULT_TIMEOUT_MS = 10000;
     var STATUSES = ['ok', 'disabled', 'rejected', 'retry'];
+    /**
+     * Estado que nunca manda Moodle: el pedido del navegador no llegó o no volvió
+     * a tiempo (sin red, conexión cortada, plazo vencido). Es lo único que sirve
+     * para deducir un corte de conexión (capture.js). Un 'retry' es Moodle que
+     * contestó, por ejemplo porque el backend tardó más de 3 s o respondió 5xx:
+     * se reintenta igual, pero no es un corte del alumno (TT_S5_04).
+     */
+    var UNREACHABLE = 'unreachable';
 
     /**
      * @param {Object} options
@@ -97,7 +106,9 @@ define('local_samce/transport', [], function() {
              * @param {string} [sendOptions.contextId] identifica este contexto de
              *        captura (una carga de página), para separar pestañas del mismo
              *        intento.
-             * @return {Promise<string>} 'ok', 'disabled', 'rejected' o 'retry'.
+             * @return {Promise<string>} 'ok', 'disabled', 'rejected', 'retry' (Moodle
+             *         contestó y hay que reintentar) o 'unreachable' (el pedido no
+             *         llegó a Moodle o no volvió a tiempo).
              */
             send: function(attemptId, events, sendOptions) {
                 if (!fetchFn) {
@@ -139,15 +150,25 @@ define('local_samce/transport', [], function() {
                 };
 
                 try {
-                    return fetchFn(url, request).then(statusOf                    ).then(done, function() {
-                        return done('retry');
-                    });
+                    return fetchFn(url, request).then(function(response) {
+                        // Moodle contestó: lo que diga, o una respuesta que no se
+                        // entiende, se reintenta, pero la red del alumno anda.
+                        return Promise.resolve(response).then(statusOf).catch(function() {
+                            return 'retry';
+                        });
+                    }, function() {
+                        // El pedido falló (sin red, conexión cortada) o se pasó de su
+                        // plazo (abort del temporizador): no llegó a Moodle.
+                        return UNREACHABLE;
+                    }).then(done);
                 } catch (e) {
+                    // Un fetch que lanza de forma síncrona es un problema del navegador,
+                    // no un corte: se reintenta sin deducir nada.
                     return Promise.resolve(done('retry'));
                 }
             }
         };
     };
 
-    return {create: create};
+    return {create: create, UNREACHABLE: UNREACHABLE};
 });

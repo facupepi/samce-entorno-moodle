@@ -109,12 +109,50 @@ define('local_samce/sig_window', [], function() {
             env.emit('fullscreen', {on: !!doc.fullscreenElement, source: 'api'});
         });
 
+        // Un mismo corte real se informa una sola vez (TT_S5_04). capture.js comparte
+        // en env.connection qué corte está abierto: si ya dedujo uno de los envíos,
+        // el offline del navegador es el mismo corte. Y la vuelta del navegador se
+        // informa solo si se informó su corte. Sin env.connection (pruebas de este
+        // módulo solo), lleva la cuenta propia.
+        var connection = env.connection || (function() {
+            var open = false;
+            return {
+                sendOpen: function() {
+                    return false;
+                },
+                browserOpen: function() {
+                    return open;
+                },
+                setBrowserOpen: function(value) {
+                    open = value === true;
+                }
+            };
+        })();
+
         var onOnline = env.safe(function() {
+            if (!connection.browserOpen()) {
+                return;
+            }
+            connection.setBrowserOpen(false);
             env.emit('connection', {online: true, source: 'browser'});
         });
         var onOffline = env.safe(function() {
+            if (connection.browserOpen() || connection.sendOpen()) {
+                return;
+            }
+            connection.setBrowserOpen(true);
             env.emit('connection', {online: false, source: 'browser'});
         });
+
+        // El corte del navegador quedó abierto en la página anterior (se navegó sin
+        // red y el online le llegó a otra página): si ahora hay red, se cierra, para
+        // que no tape los cortes que vengan después.
+        env.safe(function() {
+            var navigatorRef = win.navigator || {};
+            if (connection.browserOpen() && navigatorRef.onLine !== false) {
+                onOnline();
+            }
+        })();
 
         win.addEventListener('resize', onResize);
         doc.addEventListener('fullscreenchange', onFullscreen);

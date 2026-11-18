@@ -1,0 +1,4 @@
+# El compilado se compara byte a byte con lo que produce dev/build.js, que lo
+# escribe con LF. Sin esta línea, un checkout de Windows con core.autocrlf=true
+# lo saca con CRLF y "npm run check-build" da un error falso (TT_S5_04).
+amd/build/** text eol=lf

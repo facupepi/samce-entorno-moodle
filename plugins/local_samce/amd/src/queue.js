@@ -71,7 +71,11 @@ define('local_samce/queue', [], function() {
         var last = 0;
         var pending = [];
         var profileSent = false;
+        // El corte deducido de los envíos (source 'send') y el que informó el
+        // navegador (source 'browser'), informados y todavía sin su vuelta. Un
+        // mismo corte real se informa por uno solo de los dos (TT_S5_04).
         var lost = false;
+        var browserLost = false;
         // Cuántos eventos se descartaron sin llegar a salir, por causa. Sin esto
         // el hueco es indetectable en los datos (seq no es consecutivo) y se lee
         // como "el alumno no hizo nada" (punto 9 de la revisión externa del 23/09/2026).
@@ -84,7 +88,8 @@ define('local_samce/queue', [], function() {
             }
             try {
                 storage.setItem(key, JSON.stringify({
-                    last: last, pending: pending, profileSent: profileSent, lost: lost, dropped: dropped, retry: retry
+                    last: last, pending: pending, profileSent: profileSent, lost: lost, browserLost: browserLost,
+                    dropped: dropped, retry: retry
                 }));
             } catch (e) {
                 // Sin almacenamiento (modo privado, cuota llena) la cola sigue funcionando en memoria.
@@ -122,6 +127,7 @@ define('local_samce/queue', [], function() {
                 pending = Array.isArray(state.pending) ? state.pending : [];
                 profileSent = state.profileSent === true;
                 lost = state.lost === true;
+                browserLost = state.browserLost === true;
                 if (state.retry && typeof state.retry === 'object') {
                     retry = {
                         failures: Math.max(0, parseInt(state.retry.failures, 10) || 0),
@@ -139,6 +145,7 @@ define('local_samce/queue', [], function() {
                 pending = [];
                 profileSent = false;
                 lost = false;
+                browserLost = false;
                 dropped = {overflow: 0, rejected: 0};
                 retry = {failures: 0, at: 0};
             }
@@ -318,6 +325,16 @@ define('local_samce/queue', [], function() {
 
             setLost: function(value) {
                 lost = value === true;
+                save();
+            },
+
+            /** Si el navegador informó un corte (offline) y todavía no su vuelta (online). */
+            isBrowserLost: function() {
+                return browserLost;
+            },
+
+            setBrowserLost: function(value) {
+                browserLost = value === true;
                 save();
             }
         };

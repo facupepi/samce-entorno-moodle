@@ -45,6 +45,17 @@ class send_policy_test extends \PHPUnit\Framework\TestCase {
         }
     }
 
+    // Punto 2 del Sprint 4: el backend contesta 409 a un lote que llega más de
+    // 10 minutos después del cierre de la sesión. A cualquier edad del intento,
+    // el navegador lo saca de la cola en un solo envío: ni lo reintenta ni lo
+    // parte en mitades ('rejected' lo partía, y las mitades también son tardías).
+    public function test_409_late_batch_leaves_the_queue_at_any_attempt_age(): void {
+        $this->assertSame(409, send_policy::HTTP_LATE_BATCH);
+        foreach ([0, 10, send_policy::RECENT_ATTEMPT_SECONDS, send_policy::RECENT_ATTEMPT_SECONDS + 1, 86400] as $age) {
+            $this->assertSame('ok', send_policy::status_for_http_code(409, $age), (string) $age);
+        }
+    }
+
     public function test_a_normal_batch_is_within_the_quota(): void {
         $state = [];
         $this->assertTrue(send_policy::within_quota($state, 100, 20000, 1790000000));

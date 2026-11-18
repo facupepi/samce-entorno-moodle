@@ -50,7 +50,11 @@ define('local_samce/capture', [
     var BACKOFF_MAX_MS = 30000;
     /** Tope de lotes seguidos en un mismo vaciado, para no monopolizar la página. */
     var MAX_BATCHES_PER_FLUSH = 5;
-    /** Cuántos envíos fallidos seguidos hacen falta para dar por perdida la conexión. */
+    /**
+     * Cuántos pedidos seguidos que no llegan a Moodle (o no vuelven a tiempo)
+     * hacen falta para dar por perdida la conexión. Un 'retry' que contesta
+     * Moodle no cuenta: la red del alumno anda (TT_S5_04).
+     */
     var LOST_AFTER_FAILURES = 2;
 
     /** El id de la pestaña para este intento, guardado o nuevo. */
@@ -140,6 +144,11 @@ define('local_samce/capture', [
         var savedRetry = queue.getRetry();
         var failures = savedRetry.failures;
         var retryAt = savedRetry.at;
+        // Pedidos seguidos que no llegaron a Moodle o no volvieron a tiempo. A
+        // diferencia de failures (que hace crecer la espera con cualquier falla),
+        // vuelve a cero apenas Moodle contesta algo, y no se guarda: una página
+        // nueva del intento también es una respuesta de Moodle.
+        var unreachable = 0;
         // El envío periódico y el de "la página se está yendo de verdad"
         // (keepalive) pueden estar en vuelo al mismo tiempo a propósito (ver más
         // abajo). Si el más nuevo responde primero —éxito, resetea failures y
@@ -178,6 +187,19 @@ define('local_samce/capture', [
             emit: function(type, data, pushOptions) {
                 if (!stopped) {
                     queue.push(type, data, pushOptions);
+                }
+            },
+            // Los cortes de conexión abiertos de cada origen, para que un mismo corte
+            // real no se informe dos veces (sig_window.js informa el del navegador).
+            connection: {
+                sendOpen: function() {
+                    return queue.isLost();
+                },
+                browserOpen: function() {
+                    return queue.isBrowserLost();
+                },
+                setBrowserOpen: function(value) {
+                    queue.setBrowserLost(value);
                 }
             }
         };
@@ -339,13 +361,25 @@ define('local_samce/capture', [
                         stop();
                         return;
                     }
-                    if (status === 'retry') {
+                    if (status === 'retry' || status === Transport.UNREACHABLE) {
                         if (!stale) {
+                            // La espera crece con cualquier falla: el lote se conserva y
+                            // se reintenta igual, sea un corte o un backend lento.
                             failures += 1;
+                            if (status === Transport.UNREACHABLE) {
+                                unreachable += 1;
+                            } else {
+                                // Moodle contestó 'retry' (el backend tardó más de 3 s, no
+                                // está o respondió 429 o 5xx): la red del alumno anda, así
+                                // que no es un corte (TT_S5_04).
+                                unreachable = 0;
+                            }
                             // El navegador no siempre avisa que se cortó la conexión
                             // (no dispara "offline" si queda otra interfaz de red o si
-                            // lo que se perdió es internet): se deduce de los envíos.
-                            if (failures >= LOST_AFTER_FAILURES && !queue.isLost()) {
+                            // lo que se perdió es internet): se deduce de los pedidos que
+                            // no llegan a Moodle. Si el navegador ya informó el suyo y
+                            // sigue abierto, es el mismo corte y no se informa otra vez.
+                            if (unreachable >= LOST_AFTER_FAILURES && !queue.isLost() && !queue.isBrowserLost()) {
                                 queue.setLost(true);
                                 env.emit('connection', {online: false, source: 'send'});
                             }
@@ -388,11 +422,13 @@ define('local_samce/capture', [
                         }
                     }
                     if (!stale) {
+                        // La vuelta del corte deducido, solo si se había informado.
                         if (queue.isLost()) {
                             queue.setLost(false);
                             env.emit('connection', {online: true, source: 'send'});
                         }
                         failures = 0;
+                        unreachable = 0;
                         retryAt = 0;
                         queue.setRetry(0, 0);
                     }
