@@ -226,7 +226,7 @@ docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php
 docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la 0.3.29 (`version` 2026102202).
+La versión instalada tiene que ser la 0.3.29, con la `version` que figura en `plugins/local_samce/version.php` de este repositorio. El número no se fija acá porque la 0.3.29 que se instala lleva la fecha del día en que se publica: la 2026102202 es solo la de la copia de referencia, que no se instala en ningún Moodle.
 
 ### Si no se captura nada
 
