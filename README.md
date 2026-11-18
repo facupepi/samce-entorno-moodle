@@ -55,6 +55,26 @@ de los del complemento. Si aparece algo,
 se copia de nuevo y se sube `$plugin->version` en `version.php`, que es lo que
 hace que Moodle registre la actualización al arrancar.
 
+La copia se hace desde la raíz de este repositorio, con el complemento sin
+cambios a medio guardar: se lleva lo que haya en su carpeta, esté o no en un
+commit. Con `rsync`, como en la guía de despliegue de `samce-backend`
+(`docs/DEPLOYMENT.md`, §5):
+
+```bash
+rsync -a --delete --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs ../samce-moodle-plugin/ plugins/local_samce/
+```
+
+En Windows, donde no suele estar `rsync`, el equivalente es `robocopy`, que
+termina bien con cualquier código de salida menor que 8:
+
+```powershell
+robocopy ..\samce-moodle-plugin plugins\local_samce /MIR /XD .git .github dev node_modules docs /XF README.md .git
+```
+
+Los dos borran de la copia lo que ya no está en el complemento y dejan el
+`README.md` y `docs` propios. `.git` va en las dos listas de `robocopy` porque,
+según cómo se clonó el complemento, es una carpeta o un archivo.
+
 ---
 
 ## Requisitos
@@ -177,9 +197,11 @@ Se compila y se corre con la salida a un log (así las líneas «sesión analiza
 
 ```powershell
 cd C:\dev\samce-backend
-go build -o C:\dev\samce-backend.exe ./src/api
-C:\dev\samce-backend.exe *> backend.log
+go build -o C:\dev\_venvs\samce-backend.exe ./src/api
+C:\dev\_venvs\samce-backend.exe *> backend.log
 ```
+
+El ejecutable va en `C:\dev\_venvs` porque de ahí lo vuelve a levantar el arnés de los casos de prueba cuando un caso detiene el backend (CP11): compilado en otra ruta, el arnés levanta una versión vieja.
 
 **5. Panel en el puerto 5173.**
 
@@ -240,6 +262,8 @@ La clave de `rend01` a `rend06` no es la de Railway y no va escrita acá: la tie
 - Con la máquina cargada, Moodle tarda en mostrar la pantalla de ingreso y el rendidor se puede cortar por tiempo de espera: conviene esperar a que Moodle responda antes de lanzarlo.
 
 El rendidor vive en su propio repositorio, `facupepi/samce-rendidor`, y su README explica cómo se lanza contra esta réplica. En la réplica de la PC donde se armó, `rend01` a `rend06` llevan nombres de persona (Lucía Fernández, Martín Ríos, Sofía Herrera, Tomás Molina, Valentina Castro y Joaquín Ledesma) para que las capturas de los casos de prueba se lean como un curso real. `crear_parcial_local.php` los crea como «Rendidor 01» a «Rendidor 06», y el nombre se cambia desde la administración de Moodle sin afectar nada más.
+
+Los casos de prueba del Sprint 4 suman a `rend07`, Camila Benítez, para tener una sesión de otro curso: está matriculada como estudiante solo en BD-2026 y entrega un intento en el cuestionario de cmid 7, que `docente.demo` no puede ver porque no es docente de ese curso. La crea la preparación de esos casos, no un script de este repositorio. Las cuentas de prueba son, entonces, de `rend01` a `rend07`.
 
 ### Lo que se probó sobre esta réplica
 
