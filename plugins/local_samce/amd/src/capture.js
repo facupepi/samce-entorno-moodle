@@ -367,7 +367,10 @@ define('local_samce/capture', [
                             // se reintenta igual, sea un corte o un backend lento.
                             failures += 1;
                             if (status === Transport.UNREACHABLE) {
-                                unreachable += 1;
+                                // Lo que falla con el corte del navegador abierto es parte
+                                // de ese corte: no se acumula, así el primer pedido que
+                                // falle después del online no informa un corte nuevo.
+                                unreachable = queue.isBrowserLost() ? 0 : unreachable + 1;
                             } else {
                                 // Moodle contestó 'retry' (el backend tardó más de 3 s, no
                                 // está o respondió 429 o 5xx): la red del alumno anda, así
