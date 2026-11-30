@@ -220,6 +220,12 @@ class send_events extends external_api {
 
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
         $status = send_policy::status_for_http_code($code, $attemptage);
+        if ($code === send_policy::HTTP_LATE_BATCH) {
+            // Lote tardío: la sesión cerró en el backend hace más de 10 minutos. El
+            // navegador lo saca de la cola sin reintentarlo (ver send_policy).
+            debugging('local_samce: el backend no guardó un lote que llegó después del cierre de la sesión ' .
+                '(HTTP ' . $code . ', attemptid=' . $attemptid . '), se descarta', DEBUG_NORMAL);
+        }
         if ($status !== 'rejected') {
             return $status;
         }

@@ -17,6 +17,9 @@ class send_policy {
     /** Segundos desde que arrancó el intento en los que todavía se espera que el aviso de inicio llegue. */
     const RECENT_ATTEMPT_SECONDS = 600;
 
+    /** Código con que el backend rechaza un lote tardío (ver status_for_http_code). */
+    const HTTP_LATE_BATCH = 409;
+
     /** Topes por intento (ver within_quota). */
     const MAX_EVENTS_PER_MINUTE = 1500;
     const MAX_EVENTS_PER_ATTEMPT = 100000;
@@ -33,12 +36,21 @@ class send_policy {
      * backend es idempotente por sesión y seq. Pasado ese tiempo, un 404 ya no
      * es "todavía", y se descarta.
      *
+     * 409 es un lote tardío: llegó más de 10 minutos después del cierre de la
+     * sesión y el backend no lo guarda (punto 2 del Sprint 4). Al navegador se le
+     * contesta 'ok', que para él es "sacalo de la cola": así lo descarta en un
+     * solo envío. Con 'rejected' lo partía en mitades para aislar el evento malo,
+     * y como las mitades también son tardías, reenviaba cada evento decenas de
+     * veces (100 eventos tardíos costaban unos 1300 pedidos). Contarlo como
+     * descartado tampoco serviría: el aviso de descartes llegaría tarde y el
+     * backend lo rechazaría igual. send_events.php deja la traza en Moodle.
+     *
      * @param int $code Código HTTP (0 si no hubo respuesta).
      * @param int $attemptage Segundos desde que arrancó el intento.
      * @return string 'ok', 'retry' o 'rejected'.
      */
     public static function status_for_http_code(int $code, int $attemptage): string {
-        if ($code === 200) {
+        if ($code === 200 || $code === self::HTTP_LATE_BATCH) {
             return 'ok';
         }
         if ($code === 0 || $code === 429 || $code >= 500) {

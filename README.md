@@ -46,12 +46,34 @@ el complemento de la semana pasada. Para comprobar que está al día, con los do
 repositorios clonados al lado:
 
 ```bash
-diff -r plugins/local_samce ../samce-moodle-plugin      --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules
+diff -r plugins/local_samce ../samce-moodle-plugin      --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs
 ```
 
-Sin salida quiere decir que la copia coincide con el original. Si aparece algo,
+Sin salida quiere decir que la copia coincide con el original. `README.md` y
+`docs` quedan fuera de la comparación porque la copia tiene los suyos, distintos
+de los del complemento. Si aparece algo,
 se copia de nuevo y se sube `$plugin->version` en `version.php`, que es lo que
 hace que Moodle registre la actualización al arrancar.
+
+La copia se hace desde la raíz de este repositorio, con el complemento sin
+cambios a medio guardar: se lleva lo que haya en su carpeta, esté o no en un
+commit. Con `rsync`, como en la guía de despliegue de `samce-backend`
+(`docs/DEPLOYMENT.md`, §5):
+
+```bash
+rsync -a --delete --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs ../samce-moodle-plugin/ plugins/local_samce/
+```
+
+En Windows, donde no suele estar `rsync`, el equivalente es `robocopy`, que
+termina bien con cualquier código de salida menor que 8:
+
+```powershell
+robocopy ..\samce-moodle-plugin plugins\local_samce /MIR /XD .git .github dev node_modules docs /XF README.md .git
+```
+
+Los dos borran de la copia lo que ya no está en el complemento y dejan el
+`README.md` y `docs` propios. `.git` va en las dos listas de `robocopy` porque,
+según cómo se clonó el complemento, es una carpeta o un archivo.
 
 ---
 
@@ -67,7 +89,7 @@ hace que Moodle registre la actualización al arrancar.
 ## Los cuatro pasos
 
 ```powershell
-git clone <URL-de-este-repositorio> C:\dev\samce-entorno-moodle
+git clone URL_DE_ESTE_REPOSITORIO C:\dev\samce-entorno-moodle
 cd C:\dev\samce-entorno-moodle\scripts
 
 .\0_instalar_entorno.ps1     # Docker, Moodle, tema y contenido de prueba
@@ -125,7 +147,7 @@ Para rendir un examen en la réplica y ver el análisis en el panel hacen falta 
 
 | Pieza | Puerto | Qué es |
 |---|---|---|
-| MySQL | 3306 | contenedor `samce_mysql`, con las migraciones hasta la 010 |
+| MySQL | 3306 | contenedor `samce_mysql`, con las migraciones hasta la 011 |
 | Backend | 8080 | `samce-backend`, compilado con Go |
 | Motor de análisis | 8001 | contenedor `samce-motor-local`, con el modelo 1.3.0 |
 | Moodle | 8000 | la réplica (`moodle-docker-webserver-1`) |
@@ -139,17 +161,20 @@ Las carpetas son las de la PC donde se armó la réplica (`C:\dev\...`); en otra
 docker start samce_mysql moodle-docker-db-1 moodle-docker-mailpit-1 moodle-docker-webserver-1 samce-motor-local
 ```
 
-**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`, y la 010 si esta consulta devuelve una fila:
+**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`; la 010, si la consulta de columnas devuelve una fila; y la 011, si existe la tabla `session_alert_history`:
 
 ```powershell
-docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_a%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since';"
+docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_a%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since'; SHOW TABLES LIKE 'session_alert_history';"
 ```
 
-Para una que falte, desde la carpeta de `samce-backend` (la clave, sin escribir aquí):
+Para una que falte, desde la carpeta de `samce-backend` (la clave, sin escribir aquí), se copia el archivo al contenedor y se aplica adentro. PowerShell no acepta `<` para pasarle un archivo a un comando, y la copia llega byte por byte, con las tildes intactas:
 
 ```powershell
-docker exec -i samce_mysql mysql -uroot -p<clave> samce < migrations/0xx_nombre.sql
+docker cp migrations/0xx_nombre.sql samce_mysql:/tmp/migracion.sql
+docker exec samce_mysql sh -c "mysql -uroot -p<clave> --default-character-set=utf8mb4 samce < /tmp/migracion.sql"
 ```
+
+Se aplican en orden, una por vez. La 011 se puede volver a correr sin efecto: no duplica la tabla ni las filas que copia.
 
 **3. Motor en el puerto 8001.** La imagen se construye desde la raíz de `samce-ml-engine` y fija las versiones con que se entrenó el modelo (ver su README, «Con Docker, junto a la réplica local»):
 
@@ -172,9 +197,11 @@ Se compila y se corre con la salida a un log (así las líneas «sesión analiza
 
 ```powershell
 cd C:\dev\samce-backend
-go build -o C:\dev\samce-backend.exe ./src/api
-C:\dev\samce-backend.exe *> backend.log
+go build -o C:\dev\_venvs\samce-backend.exe ./src/api
+C:\dev\_venvs\samce-backend.exe *> backend.log
 ```
+
+El ejecutable va en `C:\dev\_venvs` porque de ahí lo vuelve a levantar el arnés de los casos de prueba cuando un caso detiene el backend (CP11): compilado en otra ruta, el arnés levanta una versión vieja.
 
 **5. Panel en el puerto 5173.**
 
@@ -192,13 +219,14 @@ Hay tres copias del complemento y conviene no confundirlas:
 
 - `samce-moodle-plugin` es el original (la rama `main`).
 - `plugins/local_samce` de este repositorio es la copia que instala el Moodle de Railway.
-- La réplica local usa `C:\dev\samce\moodle\local\samce`, una carpeta de la PC donde se armó, que no es un repositorio. Se actualiza copiando encima la raíz de `samce-moodle-plugin` (en `main`, o `plugins/local_samce` de este repositorio) y corriendo la actualización:
+- La réplica local usa `C:\dev\samce\moodle\local\samce`, una carpeta de la PC donde se armó, que no es un repositorio. Se actualiza copiando encima la raíz de `samce-moodle-plugin` (en `main`, o `plugins/local_samce` de este repositorio) y corriendo la actualización dentro del contenedor de Moodle, con las cachés purgadas después:
 
 ```powershell
-php admin/cli/upgrade.php --non-interactive
+docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php --non-interactive
+docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la 0.3.28 (`version` 2026102201).
+La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.29 (2026102202). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
 
 ### Si no se captura nada
 
@@ -234,6 +262,8 @@ La clave de `rend01` a `rend06` no es la de Railway y no va escrita acá: la tie
 - Con la máquina cargada, Moodle tarda en mostrar la pantalla de ingreso y el rendidor se puede cortar por tiempo de espera: conviene esperar a que Moodle responda antes de lanzarlo.
 
 El rendidor vive en su propio repositorio, `facupepi/samce-rendidor`, y su README explica cómo se lanza contra esta réplica. En la réplica de la PC donde se armó, `rend01` a `rend06` llevan nombres de persona (Lucía Fernández, Martín Ríos, Sofía Herrera, Tomás Molina, Valentina Castro y Joaquín Ledesma) para que las capturas de los casos de prueba se lean como un curso real. `crear_parcial_local.php` los crea como «Rendidor 01» a «Rendidor 06», y el nombre se cambia desde la administración de Moodle sin afectar nada más.
+
+Los casos de prueba del Sprint 4 suman a `rend07`, Camila Benítez, para tener una sesión de otro curso: está matriculada como estudiante solo en BD-2026 y entrega un intento en el cuestionario de cmid 7, que `docente.demo` no puede ver porque no es docente de ese curso. La crea la preparación de esos casos, no un script de este repositorio. Las cuentas de prueba son, entonces, de `rend01` a `rend07`.
 
 ### Lo que se probó sobre esta réplica
 
