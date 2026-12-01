@@ -267,13 +267,27 @@ Los casos de prueba del Sprint 4 suman a `rend07`, Camila Benítez, para tener u
 
 ### Lo que se probó sobre esta réplica
 
-Al cierre del Sprint 3, la cadena completa en local es donde se ejecutaron:
+En el Sprint 3, la cadena completa en local es donde se ejecutaron:
 
 - **Los casos de prueba CP08 a CP20**, de la captura, el aviso de privacidad y el indicador de monitoreo, repetidos como regresión de los sprints anteriores.
 - **Los casos CP21 a CP26**, del análisis de cada sesión (HU06): las variables, el índice, las alertas, su nivel de riesgo, su explicación y la validación del modelo.
 - **Las cuatro pruebas de integración 6.06**: el motor detenido, los permisos del docente, la privacidad de los datos del alumno y el recorrido completo, desde que el alumno rinde hasta que el docente lee el análisis en el panel.
 
 Todos se rindieron en el «Segundo Parcial (réplica del campus)» con `rend01` a `rend06`. Las sesiones que el rendidor rindió en el «Segundo Parcial» del Moodle de Railway, del que el local es copia, sirven para entrenar y ajustar el modelo junto con el conjunto sintético del motor, y también para validarlo.
+
+En el Sprint 4, sobre la misma cadena local, se ejecutaron:
+
+- **Los casos de prueba CP27 a CP37**, de la lista de sesiones con su nivel de riesgo y el resumen de la evaluación (HU03), los filtros, la búsqueda y el orden (HU04) y el detalle de una sesión con su historial de alertas, sus métricas, la cronología de los eventos críticos y la evolución del riesgo (HU05).
+- **Los casos de los sprints anteriores**, repetidos como regresión.
+
+Las sesiones de esos casos se rindieron con `rend01` a `rend07`, y todos los casos quedaron aprobados.
+
+### Lo que se hizo sobre la réplica publicada
+
+En el Sprint 4, la réplica publicada en Railway fue el campus de la validación inicial con personas:
+
+- **El examen de prueba (TT_S5_01).** Un curso propio con tres cuestionarios iguales, uno por ronda, para que en el panel ninguna ronda muestre las sesiones de otra. Cada cuestionario tiene cinco preguntas de desarrollo, un solo intento y un límite de 30 minutos, como un examen real, quince cuentas de alumno sin datos personales y una de docente con acceso al panel del curso. Lo crea la preparación de la jornada desde la administración de Moodle, no un script de este repositorio.
+- **La validación inicial (TT_S5_02 y TT_S5_03).** El 26/11/2026, seis personas rindieron el examen en tres rondas, normal, con copia y mixta, y tres docentes supervisaron las 18 sesiones desde el panel. Las 18 se capturaron, se cerraron y se analizaron sin interrupciones, con la versión 0.3.28 del complemento, la publicada ese día.
 
 ---
 
@@ -332,6 +346,7 @@ más `MOODLE_DATAROOT` para el volumen de datos.
 | [04-identidad-visual.md](docs/04-identidad-visual.md) | Colores, tipografías, logotipos y portada |
 | [05-problemas-conocidos.md](docs/05-problemas-conocidos.md) | Las trampas que ya costaron horas |
 | [panorama-cierre-sprint-3.md](docs/panorama-cierre-sprint-3.md) | Cómo quedó la réplica al cierre del Sprint 3 y los pull requests del sprint |
+| [panorama-cierre-sprint-4.md](docs/panorama-cierre-sprint-4.md) | Cómo quedó la réplica al cierre del Sprint 4 y los pull requests del sprint |
 
 Si algo no funciona, **empezá por
 [05-problemas-conocidos.md](docs/05-problemas-conocidos.md)**: es probable que
