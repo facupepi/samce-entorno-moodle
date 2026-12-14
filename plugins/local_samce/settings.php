@@ -63,4 +63,22 @@ if ($hassiteconfig) {
         '',
         PARAM_TEXT
     ));
+
+    // Quién usa SAMCE en este campus. Ver classes/institution.php.
+    $settings->add(new admin_setting_heading(
+        'local_samce/institutionheading',
+        get_string('institutionheading', 'local_samce'),
+        get_string('institutionheading_desc', 'local_samce')
+    ));
+
+    $settings->add(new \local_samce\admin_setting_institutiontext(
+        'institutionname', \local_samce\institution::NAME_MAX));
+
+    $settings->add(new \local_samce\admin_setting_institutiontext(
+        'institutionurl', \local_samce\institution::URL_MAX, true));
+
+    $settings->add(new \local_samce\admin_setting_institutiontext(
+        'institutioncontact', \local_samce\institution::CONTACT_MAX));
+
+    $settings->add(new \local_samce\admin_setting_institutionlogo());
 }
