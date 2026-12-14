@@ -17,6 +17,9 @@ defined('MOODLE_INTERNAL') || die();
  * del 28/09/2026, punto 1). Esta clase rechaza guardar un valor así, con un
  * mensaje explícito, en vez de aceptar cualquier URL sintácticamente correcta.
  *
+ * También rechaza una dirección sin https, salvo la de la propia computadora: por
+ * ahí salen los datos del alumno.
+ *
  * No tiene test propio: extiende `admin_setting_configtext` de Moodle y usa
  * `get_string()`, así que necesita el bootstrap completo que los tests "puros"
  * del plugin no tienen (igual que `hook_callbacks.php`). La parte que sí se
@@ -44,6 +47,9 @@ class admin_setting_backendurl extends \admin_setting_configtext {
             return true;
         }
 
+        if (!event_batch::is_secure_url($trimmed)) {
+            return get_string('urlinsecure', 'local_samce');
+        }
         if (event_batch::events_url($trimmed) === '') {
             return get_string('backendurlinvalid', 'local_samce');
         }

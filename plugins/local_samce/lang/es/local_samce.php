@@ -21,6 +21,7 @@ $string['nocoursesavailable'] = 'No hay ningún curso donde tengas el rol de doc
 $string['backendurl'] = 'URL de eventos del backend';
 $string['backendurl_desc'] = 'URL completa del endpoint de samce-backend que recibe los eventos de intento de examen (POST /sessions/moodle-event). Se usa servidor a servidor, el alumno nunca la ve. La URL del endpoint de eventos de interacción (POST /sessions/moodle-events) se deriva de esta, así que tiene que terminar en /sessions/moodle-event.';
 $string['backendurlinvalid'] = 'Esta URL no sirve: tiene que terminar exactamente en /sessions/moodle-event (sin más de una barra final). Con otra forma, el monitoreo queda apagado por completo y sin ningún aviso.';
+$string['urlinsecure'] = 'Tiene que ser una dirección que empiece con https://, para que los datos viajen cifrados. Solo se acepta http:// para la propia computadora (localhost).';
 $string['captureenabled'] = 'Capturar los eventos de interacción del alumno';
 $string['captureenabled_desc'] = 'Si está activada, durante un intento de examen se registran señales técnicas de la interacción del alumno (cambios de foco, cadencia de tecleo sin contenido, movimiento del mouse, portapapeles, pantalla completa y tamaño de ventana) y se envían a SAMCE. Si está desactivada, no se registra ni se envía ningún evento.';
 $string['consentnoticetitle'] = 'Aviso de monitoreo durante el examen';
@@ -30,7 +31,7 @@ Qué se registra: tu identificación en el campus (identificador y nombre y apel
 
 Adónde van los datos: salen de Moodle hacia SAMCE, un servicio externo alojado en servidores en la nube, y se guardan con tu identidad cifrada.
 
-Quién accede: únicamente el/la docente responsable de este curso, a través de un panel de supervisión.
+Quién accede: únicamente el/la docente responsable de este curso, a través de un panel de supervisión. Puede descargar los resultados en un archivo, con tu nombre y apellido. Ese archivo queda fuera del sistema, bajo su responsabilidad y la de la institución.
 
 Responsable de la base de datos: {$a->controller}
 

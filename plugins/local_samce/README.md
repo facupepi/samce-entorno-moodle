@@ -160,7 +160,7 @@ está en `docs/DECISIONES.md`.
 
 **El aviso de privacidad, antes de que exista el intento.** En la página del
 cuestionario, «Comenzar intento» abre primero el aviso: qué se registra, adónde
-van los datos, quién accede, el responsable, el plazo de conservación y los
+van los datos, quién accede (y que puede descargar los resultados), el responsable, el plazo de conservación y los
 derechos del alumno. Solo con «Leí el aviso y continúo» se crea el intento; con
 «Volver» no se crea nada. La constancia queda en el servidor, con la hora, y la
 captura no arranca sin ella.
@@ -203,8 +203,8 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | Ajuste | Qué es |
 |---|---|
 | `launchsecret` | el secreto compartido con el backend, que firma los dos tipos de aviso |
-| `panelurl` | el callback del panel, `https://<panel>/auth/callback` |
-| `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event` |
+| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. También exige `https://` |
+| `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada |
 | `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento |
 | `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido** |
 | `controllercontact` | el responsable de la base de datos y su contacto, que el aviso le muestra al alumno |
@@ -317,7 +317,8 @@ classes/
   browser_check.php   si el navegador es Chrome en una computadora
   capture_watch.php   detecta que una página se entregó sin captura
   preference_cleanup.php  qué se borra al borrar un cuestionario
-  admin_setting_backendurl.php  el ajuste backendurl, que rechaza una URL mal formada
+  admin_setting_backendurl.php  el ajuste backendurl, que rechaza una URL mal formada o sin cifrar
+  admin_setting_panelurl.php  el ajuste panelurl, que rechaza una sin cifrar
   institution.php     los datos de la institución: qué se puede guardar y qué viaja al panel
   admin_setting_institutiontext.php  sus ajustes de texto, que rechazan lo que no sirve
   admin_setting_institutionlogo.php  el del logo, que exige una imagen de hasta 200 KB

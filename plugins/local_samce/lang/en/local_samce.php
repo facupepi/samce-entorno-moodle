@@ -21,6 +21,7 @@ $string['nocoursesavailable'] = 'There is no course where you have a teaching ro
 $string['backendurl'] = 'Backend events URL';
 $string['backendurl_desc'] = 'Full URL of the samce-backend endpoint that receives exam attempt events (POST /sessions/moodle-event). Used server-to-server, never seen by the student. The URL of the interaction events endpoint (POST /sessions/moodle-events) is derived from this one, so it must end in /sessions/moodle-event.';
 $string['backendurlinvalid'] = 'This URL will not work: it must end exactly in /sessions/moodle-event (at most one trailing slash). With any other shape, monitoring is silently disabled altogether.';
+$string['urlinsecure'] = 'It must be an address starting with https://, so that the data travels encrypted. http:// is only accepted for this same computer (localhost).';
 $string['captureenabled'] = 'Capture student interaction events';
 $string['captureenabled_desc'] = 'When enabled, technical signals of the student\'s interaction are recorded during an exam attempt (focus changes, typing cadence without content, mouse movement, clipboard, fullscreen and window size) and sent to SAMCE. When disabled, no event is recorded or sent.';
 $string['consentnoticetitle'] = 'Monitoring notice for this exam';
@@ -30,7 +31,7 @@ What is recorded: your identification on the campus (identifier and full name), 
 
 Where the data goes: it leaves Moodle for SAMCE, an external service hosted on cloud servers, and is stored with your identity encrypted.
 
-Who can access it: only the teacher in charge of this course, through a monitoring panel.
+Who can access it: only the teacher in charge of this course, through a monitoring panel. They can download the results as a file, with your first and last name. That file is outside the system, under their responsibility and that of the institution.
 
 Data controller: {$a->controller}
 

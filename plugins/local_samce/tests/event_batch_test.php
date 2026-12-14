@@ -213,6 +213,24 @@ class event_batch_test extends \PHPUnit\Framework\TestCase {
         $this->assertSame('', event_batch::events_url('https://backend.example/sessions/moodle-events'));
     }
 
+    public function test_only_https_or_this_computer_are_secure(): void {
+        foreach (['https://backend.example/sessions/moodle-event', ' HTTPS://backend.example/x', 'http://localhost:8080/x',
+                'http://127.0.0.1/x', 'http://host.docker.internal:8080/sessions/moodle-event'] as $url) {
+            $this->assertTrue(event_batch::is_secure_url($url), $url);
+        }
+        foreach (['', 'http://backend.example/sessions/moodle-event', 'http://localhost.backend.example/x',
+                'http://backend.example/?x=localhost', 'http://localhost@backend.example/x', 'ftp://localhost/x',
+                'backend.example/x', '//backend.example/x'] as $url) {
+            $this->assertFalse(event_batch::is_secure_url($url), $url);
+        }
+    }
+
+    public function test_nothing_is_sent_to_an_address_without_https(): void {
+        $this->assertSame('', event_batch::events_url('http://backend.example/sessions/moodle-event'));
+        $this->assertSame('http://localhost:8080/sessions/moodle-events',
+            event_batch::events_url('http://localhost:8080/sessions/moodle-event'));
+    }
+
     /**
      * El lote firmado que sale de acá es el que verifica el backend: el
      * payload tiene que llevar los eventos como lista de objetos.

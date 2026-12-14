@@ -18,7 +18,7 @@ if ($hassiteconfig) {
         ''
     ));
 
-    $settings->add(new admin_setting_configtext(
+    $settings->add(new \local_samce\admin_setting_panelurl(
         'local_samce/panelurl',
         get_string('panelurl', 'local_samce'),
         get_string('panelurl_desc', 'local_samce'),

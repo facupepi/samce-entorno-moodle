@@ -39,7 +39,7 @@ class retry_exam_event extends \core\task\adhoc_task {
 
         $secret = get_config('local_samce', 'launchsecret');
         $backendurl = get_config('local_samce', 'backendurl');
-        if (empty($secret) || empty($backendurl)) {
+        if (empty($secret) || \local_samce\event_batch::events_url((string) $backendurl) === '') {
             // Sigue sin configurarse: reintentar a ciegas no sirve de nada,
             // y observer.php ya lo dejó anotado con debugging() la primera
             // vez. No se lanza excepción, para no reprogramar para siempre
