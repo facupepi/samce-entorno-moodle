@@ -108,3 +108,31 @@ function local_samce_extend_navigation(global_navigation $navigation) {
         new pix_icon('i/report', '')
     );
 }
+
+/**
+ * Sirve el logo de la institución. Moodle llama a esta función automáticamente
+ * por convención de nombre cuando piden un archivo del complemento.
+ *
+ * Sin require_login() a propósito, como el logo del sitio en core_admin: el panel
+ * vive en otro dominio y pide la imagen sin la sesión de Moodle, y un logo es
+ * público. Cualquier otra área o contexto no existe.
+ *
+ * @param stdClass|null $course
+ * @param stdClass|null $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args La revisión, que solo cambia la dirección, y el nombre del archivo.
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool false si no hay nada que servir: Moodle responde que no existe.
+ */
+function local_samce_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    if ($context->contextlevel != CONTEXT_SYSTEM || $filearea !== \local_samce\institution::LOGO_AREA) {
+        return false;
+    }
+    $file = \local_samce\institution::logo_file();
+    if ($file === null || $file->get_filename() !== end($args)) {
+        return false;
+    }
+    send_stored_file($file, DAYSECS, 0, $forcedownload, ['cacheability' => 'public'] + $options);
+}

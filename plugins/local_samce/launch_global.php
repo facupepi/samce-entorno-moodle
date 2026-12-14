@@ -19,6 +19,7 @@
 require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/samce/classes/token_signer.php');
 
+use local_samce\institution;
 use local_samce\token_signer;
 
 // Mismo TTL y mismo razonamiento que launch.php: el token viaja en la URL
@@ -62,7 +63,7 @@ $claims = [
     'courses'        => $courseclaims,
     'iat'            => $now,
     'exp'            => $now + LAUNCH_TOKEN_TTL_SECONDS,
-];
+] + institution::launch_claims();
 
 $token = token_signer::sign($claims, $secret);
 

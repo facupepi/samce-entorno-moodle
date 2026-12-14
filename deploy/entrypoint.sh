@@ -95,6 +95,11 @@ rm -rf /tmp/imagenes_cvg
 cp -r /opt/samce/imagenes /tmp/imagenes_cvg
 php /opt/samce/2_aplicar_identidad.php
 
+# Los datos de la institución que muestra el panel. Que falle no puede dejar al campus sin arrancar.
+echo "=== Cargando la institución en local_samce (idempotente) ==="
+php /opt/samce/4_institucion.php || \
+    echo "AVISO: no se pudo cargar la institución; el panel dice solo SAMCE." >&2
+
 php /var/www/html/admin/cli/purge_caches.php || true
 
 echo "=== Forzando mpm_prefork como único MPM (algo lo revierte entre build y runtime) ==="

@@ -60,6 +60,8 @@ hasta que alguien la configure a propósito.
   los primeros 10 minutos del intento se conserva el lote y se reintenta.
 - Lo que un lote rechazado se lleva puesto se acota partiéndolo en mitades para
   aislar el evento que falla.
+- Un 409 al mandar eventos es un lote tardío (ver «Qué llega después de
+  entregar»): no se reintenta ni se parte, y sale de la cola en un solo envío.
 
 ## Descartado
 
@@ -180,3 +182,79 @@ cuál arrancó último, no cuál termina último. Lo que confirma el servidor so
 qué eventos recibió (`dropUpTo`) se sigue aplicando siempre, venga de la
 respuesta que venga: es un hecho sobre ese envío puntual, no un estado
 compartido.
+
+## Un corte, una vez (0.3.29, TT_S5_04)
+
+Hasta la 0.3.28 la captura informaba cortes de conexión que no eran del alumno,
+y a veces el mismo corte dos veces. Los dos problemas se vieron en los datos de
+noviembre: 21 cortes deducidos de 4 a 20 s en sesiones rendidas con Chrome y
+Moodle en la misma PC, y un corte real informado dos veces.
+
+**Qué es un corte.** El corte que se deduce de los envíos (`source: 'send'`)
+sale de dos pedidos seguidos que no llegan a Moodle o no vuelven dentro de su
+plazo de 10 s. Antes salía de dos `retry` seguidos, y Moodle contesta `retry`
+también cuando el backend tarda más de 3 s, no está o responde 429 o 5xx: la red
+del alumno anda, y aun así quedaba un corte. Ahora el transporte separa los dos
+casos (`unreachable` es el pedido que no llegó; `retry` es Moodle que contestó).
+Los dos conservan el lote y hacen crecer la espera igual que antes; solo el
+primero cuenta para el corte, y cualquier respuesta de Moodle corta la racha.
+
+**Un mismo corte se informa una sola vez.** Un corte real lo pueden ver los dos
+lados: el navegador dispara `offline` y los envíos fallan. Se informa por el
+primero que lo detecta; mientras ese corte siga abierto, el otro no informa
+nada, y la vuelta se informa solo por el lado que informó el corte. Cerrado el
+corte, cualquiera de los dos puede informar el siguiente. Los pedidos que fallan
+con el corte del navegador abierto son parte de ese corte y no cuentan para el
+siguiente: si la placa de red vuelve antes que la ruta o el DNS y el primer
+pedido después del `online` falla, todavía no hay corte nuevo; hacen falta dos
+seguidos, como siempre. El corte del
+navegador se guarda con la cola (`sessionStorage`), como el deducido, para que
+cambiar de pregunta en medio del corte no lo duplique; si la página siguiente
+carga con red, se cierra al arrancar, porque el `online` le llegó a la página
+anterior.
+
+**Lo que se dejó como estaba.** El corte deducido se sigue cerrando con el
+primer envío que sale (`ok` o `rejected`), no con un `retry`, aunque un `retry`
+también prueba que la red anda. El motor no cambia: sigue contando cada par de
+corte y vuelta (decisión 24).
+
+## Qué llega después de entregar (punto 2 del Sprint 4)
+
+En la réplica local, la sesión 587 tiene 302 eventos posteriores a su cierre, y
+se pidió ver por qué el complemento seguía emitiendo después de entregar. No lo
+hace, y la captura no cambia por esto; lo único que cambia es cómo `send_policy`
+traduce el 409 del backend (B7, M3), más abajo:
+
+- **Lo de la 587 no salió del complemento.** Sus contextos son «carrera»,
+  «pestana-A», «pestana-B» y «prueba-orden»; `capture.js` genera solo ids de 12
+  caracteres en minúscula y dígitos, y su cola numera `seq` a partir de la hora
+  en milisegundos por 1000, mientras que entre esos eventos hay uno con `seq` 1.
+  Llegaron entre 929 y 1001 s después de entregar, y `send_events.php` rechaza
+  todo lo que llega más de 120 s después de la entrega
+  (`LATE_GRACE_SECONDS`). Se inyectaron directo contra el backend; esa sesión
+  no sirve como ejemplo ni para entrenar.
+- **Lo que sí manda el complemento después de entregar es el último vaciado.**
+  Moodle 4.5 entrega con `form.submit()` desde la página de resumen
+  (`mod/quiz/amd/src/submission_confirmation.js`), que sigue viva y capturando
+  hasta que el navegador carga la página siguiente; su `pagehide` vacía la
+  cola. En las 57 sesiones cerradas de la réplica eso da 35 eventos en 31
+  sesiones, a lo sumo 5 s después del cierre según el navegador y 8 s según el
+  servidor.
+- **Después no hay de dónde salir más.** La revisión del intento no carga la
+  captura (`hook_callbacks.php`, solo `mod-quiz-attempt` y `mod-quiz-summary`
+  con el intento en curso), y no hay ningún `beforeunload`. El caso más largo
+  posible es otra pestaña del mismo intento que quedó abierta: Moodle le
+  acepta lotes hasta 120 s después de la entrega y después los rechaza.
+
+**El 409 del backend.** Lo que filtra los lotes tardíos es el backend: responde
+409 a los que llegan más de 10 minutos después del cierre de la sesión, medido
+con su propio reloj, y no los guarda. Desde el complemento es raro, porque
+Moodle ya rechaza lo que llega más de 120 s después de la entrega: hace falta
+que el backend haya cerrado la sesión por vencida con el intento todavía abierto
+en Moodle. `send_policy` le contesta `ok` al navegador, que para él es «sacalo de la
+cola»: el lote sale en un solo envío. Con `rejected`, como cualquier rechazo
+definitivo, el navegador lo partía en mitades para aislar el evento malo, y como
+todas las mitades son tardías reenviaba cada evento decenas de veces: en la
+prueba, 100 eventos tardíos costaban 1280 pedidos. Contarlo como descartado no
+sirve, porque el aviso de descartes también llegaría tarde. En Moodle queda la
+traza con `debugging()`.

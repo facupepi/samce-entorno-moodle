@@ -15,6 +15,7 @@
 require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/samce/classes/token_signer.php');
 
+use local_samce\institution;
 use local_samce\token_signer;
 
 // Vigencia del token de lanzamiento: viaja en la URL del redirect, así que
@@ -55,7 +56,7 @@ $claims = [
     'role'           => 'docente',
     'iat'            => $now,
     'exp'            => $now + LAUNCH_TOKEN_TTL_SECONDS,
-];
+] + institution::launch_claims();
 
 $token = token_signer::sign($claims, $secret);
 

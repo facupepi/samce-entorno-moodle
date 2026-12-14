@@ -226,7 +226,7 @@ docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php
 docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.29 (2026102202). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
+La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.30 (2026121300). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
 
 ### Si no se captura nada
 
@@ -361,6 +361,7 @@ scripts/                     para levantarlo en la propia máquina
   0_instalar_entorno.ps1     Docker, Moodle, tema, contenido de prueba
   1_instalar_plugins.ps1     descarga e instala los 7 complementos
   2_aplicar_identidad.php    31 ajustes, 8 imágenes, pie y portada
+  4_institucion.php          la institución que el panel docente muestra en su barra y en su pie
   3_verificar.php            40 comprobaciones, no modifica nada
   samce_setup.php            crea curso, usuarios y evaluación
   samce_preguntas.php        importa las preguntas de la evaluación

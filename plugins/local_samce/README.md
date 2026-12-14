@@ -36,7 +36,8 @@ la sabe.
 El token lo firma `classes/token_signer.php` con HMAC-SHA256 y dura sesenta
 segundos. Viaja en la URL del redirect, y una URL queda en el historial y en los
 registros del servidor, así que conviene que valga poco tiempo. El backend lo
-canjea en `POST /auth/moodle/verify` por su propia sesión.
+canjea en `POST /auth/moodle/verify` por su propia sesión. Lleva también los datos
+de la institución, si se configuraron (`classes/institution.php`).
 
 La contraseña del docente nunca sale de Moodle.
 
@@ -85,7 +86,7 @@ página del intento (JS)  ──►  Moodle: lib/ajax/service.php  ──►  sa
 | RF08 | cadencia de tecleo agregada por pregunta: inserciones, borrados, de dónde vino lo insertado (tipeo, pegado, arrastre, autocompletado), tiempos entre entradas y pausas |
 | RF09 | movimiento del mouse muestreado, inactividad, salida y entrada del cursor en la ventana, y tiempo que cada pregunta estuvo a la vista (se acumula y se informa cuando la pregunta sale de la vista, al cambiar o cerrar la página, o como mucho cada minuto) |
 | RF10 | copiar, cortar y pegar (con la longitud, nunca el texto), pantalla completa y tamaño de ventana |
-| RF11 | conexión perdida y recuperada (la que informa el navegador y, además, la que se deduce de dos envíos fallidos seguidos, porque el navegador no siempre dispara `offline`); perfil del cliente (familia y versión mayor del navegador, si es táctil) una vez por intento |
+| RF11 | conexión perdida y recuperada: la que informa el navegador y, además, la que se deduce cuando dos pedidos seguidos no llegan a Moodle o no vuelven a tiempo, porque el navegador no siempre dispara `offline`. Que Moodle conteste "reintentá" (el backend tardó o no está) no es un corte, y un mismo corte no se informa dos veces aunque lo detecten los dos (versión 0.3.29); perfil del cliente (familia y versión mayor del navegador, si es táctil) una vez por intento |
 
 **Privacidad.** No se guarda qué tecla se apretó ni el texto que hay en el
 cuadro. Del tecleo se cuentan inserciones y borrados; del portapapeles, la
@@ -113,6 +114,16 @@ cuando la ventana pierde el foco de verdad), escuchando `blur` y `focus`
 también dentro de los iframes de los editores, y sondeándolo una vez por
 segundo por si algún evento no llega.
 
+**Cambiar de página no es salir del examen.** En un cuestionario paginado,
+cada pregunta es una página nueva, y al dejar una página el navegador la oculta
+justo antes de descargarla: primero dispara `pagehide` y después
+`visibilitychange`. `sig_focus.js` reconoce ese orden y no informa como pestaña
+oculta a la página que se está yendo; si la página vuelve desde la caché del
+navegador, la vigila de nuevo. Un cambio real de pestaña o de aplicación, o
+minimizar la ventana, se informa igual que siempre. Sin esto, cada cambio de
+página dejaba una salida sin regreso, y el análisis la leía como tiempo fuera
+del examen hasta el cierre de la sesión (versión 0.3.28).
+
 **Nada de esto puede afectar el examen.** Cada detector corre envuelto en un
 `try/catch`; el envío tiene tiempo límite y no muestra mensajes; el hook ignora
 cualquier excepción; la función externa devuelve un estado y no lanza errores
@@ -135,6 +146,15 @@ backend: un lote reenviado no duplica nada.
 Los estados que devuelve la función externa son `ok`, `disabled` (la captura
 está apagada o mal configurada: el cliente deja de capturar), `rejected` (el
 lote no se puede aceptar: se descarta) y `retry` (se conserva y se reintenta).
+
+**Lo que llega tarde sale de la cola de una vez.** El backend rechaza con 409
+un lote que llega más de 10 minutos después del cierre de la sesión, y no lo
+guarda. La función externa se lo contesta al navegador como `ok`, así el lote
+sale de la cola en un solo envío y no se reintenta. Con `rejected`, el navegador
+lo partía en mitades para aislar un evento malo y reenviaba cada evento decenas
+de veces. El cambio es solo de PHP, así que vale también con un JS viejo en la
+caché del navegador (versión 0.3.29). Por qué llegan eventos después de entregar
+está en `docs/DECISIONES.md`.
 
 ## Antes de empezar y mientras rinde
 
@@ -164,6 +184,18 @@ motivo al alumno; si la página se entregó y la captura no arrancó, lo detecta
 En los dos casos el servidor de Moodle le avisa al backend (`capture_status`) y
 el docente ve la sesión marcada.
 
+## Qué se hace con lo registrado
+
+El complemento registra lo que pasa en el intento y no lo interpreta. El
+análisis ocurre fuera del campus: el backend le manda cada sesión al motor de
+análisis (`samce-ml-engine`) mientras el alumno rinde y, enseguida, cuando el
+intento se entrega o queda abandonado; guarda el resultado, y el docente ve en el panel
+las alertas de la sesión, con su nivel de riesgo y una explicación en lenguaje
+llano. El análisis trabaja con los mismos eventos, avisos de examen y marcas de
+captura que el complemento ya enviaba, así que conectarlo no cambió nada de lo
+que corre en Moodle. Cómo y cuándo se analiza está en `docs/ARCHITECTURE.md` de
+`samce-backend`, sección «Comunicación con el motor de análisis».
+
 ## Configurar
 
 En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*:
@@ -177,6 +209,20 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido** |
 | `controllercontact` | el responsable de la base de datos y su contacto, que el aviso le muestra al alumno |
 | `retentionnotice` | el plazo de conservación que el aviso informa; sin cargar, el aviso dice que todavía no está definido |
+| `institutionname` | el nombre de la institución que usa SAMCE, hasta 120 caracteres |
+| `institutionurl` | su sitio web, con `https://`, hasta 255 caracteres |
+| `institutioncontact` | su contacto, hasta 200 caracteres |
+| `institutionlogo` | su logo: PNG o JPG, hasta 200 KB. Va sobre un fondo oscuro |
+
+**Los datos de la institución son opcionales.** Viajan firmados en el lanzamiento
+y el panel los muestra en su barra y en su pie, desde el próximo ingreso de cada
+docente. Sin el nombre no viaja ninguno, y el panel dice solo SAMCE. Si
+`controllercontact` está vacío, el aviso al alumno nombra como responsable de los
+datos a esta institución, con su contacto; el resto del aviso es igual para
+todas. Un texto con HTML, demasiado largo o un sitio sin `https://` no se puede
+guardar, porque el backend descartaría la institución entera. El logo se sirve
+sin pedir ingreso (`local_samce_pluginfile()` en `lib.php`), porque el panel vive
+en otro dominio: no hay que cargar una imagen que no sea pública.
 
 El secreto tiene que coincidir exactamente con `MOODLE_LAUNCH_SECRET` en el
 backend. Se genera con `openssl rand -hex 32` y no se versiona en ningún lado.
@@ -223,6 +269,18 @@ y no con otro, y que no lleve caracteres que se rompan al viajar en una URL.
 tamaños, `seq`, `data`), y que un `data` vacío siga siendo un objeto al volver
 a serializarse: como lista, el backend rechazaría el lote entero.
 
+Los otros siete cubren decisiones que se separaron de Moodle para poder
+probarlas solas: `browser_check_test` (con qué navegador se puede rendir),
+`gate_policy_test` (cuándo la puerta del servidor frena a un alumno),
+`send_policy_test` (qué hace la función externa con cada respuesta del backend
+y los topes de eventos por minuto y por intento), `backend_notifier_test` (el
+envío de los avisos de examen), `capture_watch_test` (cuándo se marca que la
+captura no estuvo), `preference_cleanup_test` (qué se borra junto con un
+cuestionario) e `institution_test` (qué datos de la institución se pueden guardar
+y cuáles viajan). La integración continua corre los nueve con
+`dev/phpunit-bootstrap.php`, que espera el complemento en `local/samce` dentro
+de un árbol de Moodle, y además revisa la sintaxis de todos los archivos PHP.
+
 **JS.** Están en `dev/`, con Node 20:
 
 ```bash
@@ -244,16 +302,32 @@ desactualizado.
 ## Estructura
 
 ```
-lib.php               los dos enlaces, uno por curso y otro general
+lib.php               los dos enlaces, uno por curso y otro general, y el logo de la institución
 launch.php            el lanzamiento desde un curso
 launch_global.php     el lanzamiento con todas las materias del docente
+nojs.php              lo que ve el alumno si abre el examen con JavaScript apagado
 classes/
   token_signer.php    firma y verificación
   observer.php        los avisos de examen
+  backend_notifier.php  firma y manda un aviso de examen al backend
   event_batch.php     validación del lote de eventos de interacción
+  send_policy.php     topes y respuestas de la función que recibe los lotes
   hook_callbacks.php  carga la captura solo en el intento propio y en curso
+  gate_policy.php     la puerta del servidor: cuándo se frena a un alumno
+  browser_check.php   si el navegador es Chrome en una computadora
+  capture_watch.php   detecta que una página se entregó sin captura
+  preference_cleanup.php  qué se borra al borrar un cuestionario
+  admin_setting_backendurl.php  el ajuste backendurl, que rechaza una URL mal formada
+  institution.php     los datos de la institución: qué se puede guardar y qué viaja al panel
+  admin_setting_institutiontext.php  sus ajustes de texto, que rechazan lo que no sirve
+  admin_setting_institutionlogo.php  el del logo, que exige una imagen de hasta 200 KB
   external/
     send_events.php   recibe el lote, lo firma y lo reenvía a SAMCE
+    accept_notice.php deja la constancia de que el alumno vio el aviso
+  task/
+    retry_exam_event.php     reintenta un aviso de examen que no llegó
+    send_capture_status.php  avisa al backend que la captura no estuvo
+  privacy/provider.php       el registro de privacidad del complemento
 amd/
   src/                el JS de captura (una fuente por módulo)
   build/              el mismo JS compilado, que es el que sirve Moodle
@@ -263,15 +337,16 @@ db/hooks.php          el hook que carga la captura
 db/services.php       la función externa, solo para AJAX
 settings.php          los ajustes
 lang/es, lang/en      los textos
+tests/                las pruebas de PHP que no dependen de Moodle
 dev/                  compilado y pruebas del JS (no se instala en Moodle)
+docs/                 la bitácora de decisiones y el estado al cierre de cada sprint
 ```
 
 ## Lo que todavía no está
 
-La conexión con el motor de análisis: el complemento registra lo que pasa en
-el intento, pero no lo interpreta. Los exámenes monitoreados se rinden solo con
-**Chrome en una computadora**; la Moodle App no pasa por la página del examen,
-así que no muestra el aviso ni captura.
+Los exámenes monitoreados se rinden solo con **Chrome en una computadora**; la
+Moodle App no pasa por la página del examen, así que no muestra el aviso ni
+captura.
 
 Tampoco escucha la eliminación de un intento. Si el docente borra uno desde el
 aula virtual, el aviso no sale y la sesión queda registrada del lado del

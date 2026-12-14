@@ -190,11 +190,12 @@ class hook_callbacks {
     /**
      * El texto del aviso, con el responsable de la base y el plazo de
      * conservación que el administrador configuró (o, si no configuró nada, un
-     * texto que dice honestamente que todavía no están definidos).
+     * texto que dice honestamente que todavía no están definidos). Sin un
+     * responsable cargado a propósito, es la institución configurada.
      */
     private static function notice_body(): string {
         $a = new \stdClass();
-        $controller = trim((string) get_config('local_samce', 'controllercontact'));
+        $controller = institution::configured_controller();
         $a->controller = $controller !== '' ? $controller : get_string('controllerdefault', 'local_samce');
         // El ajuste es la cantidad de días (por ejemplo, 90): el texto para el alumno lo
         // arma el plugin. Un valor que no es un número se muestra tal cual.
