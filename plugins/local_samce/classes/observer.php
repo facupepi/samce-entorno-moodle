@@ -74,9 +74,9 @@ class observer {
 
         $secret = get_config('local_samce', 'launchsecret');
         $backendurl = get_config('local_samce', 'backendurl');
-        if (empty($secret) || empty($backendurl)) {
+        if (empty($secret) || event_batch::events_url((string) $backendurl) === '') {
             debugging('local_samce: no se pudo notificar el evento de examen al backend ' .
-                '(falta configurar el secreto o la URL del backend)', DEBUG_NORMAL);
+                '(falta configurar el secreto o la URL del backend, o la URL no es https)', DEBUG_NORMAL);
             return;
         }
 

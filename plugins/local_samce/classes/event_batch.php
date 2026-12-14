@@ -166,14 +166,32 @@ class event_batch {
     }
 
     /**
+     * Si una dirección va cifrada, con https. Por ella salen los datos del
+     * alumno o el ingreso del docente. La excepción es la propia computadora, para
+     * la réplica local: `host.docker.internal` es como un contenedor la llama.
+     */
+    public static function is_secure_url(string $url): bool {
+        $parts = parse_url(trim($url));
+        if (!is_array($parts) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme'] ?? '');
+        return $scheme === 'https' || ($scheme === 'http' &&
+            in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', 'host.docker.internal'], true));
+    }
+
+    /**
      * Arma la URL del endpoint de eventos de interacción a partir de la URL
      * ya configurada para los avisos de inicio y entrega.
      *
      * @param string $backendurl Por ejemplo https://backend/sessions/moodle-event.
      * @return string La URL de /sessions/moodle-events, o '' si la URL
-     *                configurada no tiene la forma esperada.
+     *                configurada no tiene la forma esperada o no va cifrada.
      */
     public static function events_url(string $backendurl): string {
+        if (!self::is_secure_url($backendurl)) {
+            return '';
+        }
         $count = 0;
         $url = preg_replace('#/sessions/moodle-event/?$#', '/sessions/moodle-events', trim($backendurl), 1, $count);
 
