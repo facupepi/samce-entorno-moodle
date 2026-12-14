@@ -361,6 +361,7 @@ scripts/                     para levantarlo en la propia máquina
   0_instalar_entorno.ps1     Docker, Moodle, tema, contenido de prueba
   1_instalar_plugins.ps1     descarga e instala los 7 complementos
   2_aplicar_identidad.php    31 ajustes, 8 imágenes, pie y portada
+  4_institucion.php          la institución que el panel docente muestra en su barra y en su pie
   3_verificar.php            40 comprobaciones, no modifica nada
   samce_setup.php            crea curso, usuarios y evaluación
   samce_preguntas.php        importa las preguntas de la evaluación
