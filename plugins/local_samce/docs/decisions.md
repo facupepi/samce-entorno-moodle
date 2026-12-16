@@ -286,3 +286,33 @@ el complemento:
   dos tipos.
 - **El mensaje de https nombra los tres hosts aceptados (H7):** `localhost`,
   `127.0.0.1` y `host.docker.internal`, que es el que usa la réplica local.
+
+## El aviso no vuelve a salir sobre un intento aceptado (0.3.33, N4)
+
+En la ejecución del 15/12/2026 el aviso de monitoreo volvió a tapar un intento
+que el alumno ya había aceptado, al entrar de nuevo, y trabó al rendidor a mitad
+de la sesión 1009.
+
+**Por qué pasaba.** El servidor guarda la constancia del aviso por intento
+(`local_samce_notice_<intento>`) y la puerta del servidor deja pasar con ella.
+Pero las dos páginas que muestran el aviso decidían solo con la marca del
+navegador (`local_samce:consent:<intento>` en `localStorage`): `consent.js` en
+la página del intento, y `consent_gate.js` en la del cuestionario, que además de
+`unfinishedattemptid` exigía esa marca. Sin ella (otro navegador, un perfil nuevo
+de Chrome, como el que abre el rendidor en cada sesión, o los datos del sitio
+borrados) el servidor dejaba entrar y el navegador volvía a pedir el aviso.
+
+**Qué cambió.** Manda la constancia del servidor:
+
+- `hook_callbacks` le pasa a `consent.js` si el intento ya tiene la constancia
+  (`accepted`). Con ella no se muestra el aviso, se repone la marca del
+  navegador y arranca la captura. La aceptación pendiente de la página del
+  cuestionario se sigue mirando antes, así que el camino normal no cambia.
+- `consent_accepted` no se repite: con la constancia del servidor se emite solo
+  si todavía no llegó ningún lote del intento (`firstcapture`, la marca
+  `capture_watch::SEEN_PREFIX` que pone `send_events.php`). Así cubre el caso
+  en que se perdió la aceptación pendiente antes de la primera página.
+- `consent_gate.js` no pregunta al continuar un intento cuando llega
+  `unfinishedattemptid`, que el servidor manda solo si tiene la constancia.
+
+Sin la constancia del servidor el aviso se sigue pidiendo igual que antes.

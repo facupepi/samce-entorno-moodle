@@ -18,7 +18,10 @@
  * persiste es una marca liviana en el propio navegador (localStorage, no
  * sessionStorage: tiene que sobrevivir a que se cierre la pestaña o se corte
  * la conexión y el alumno retome el mismo intento), para no volver a
- * preguntar en cada pregunta de un cuestionario paginado. El registro que
+ * preguntar en cada pregunta de un cuestionario paginado. Si falta esa marca
+ * pero el servidor ya tiene la constancia del intento (config.accepted), tampoco
+ * se pregunta: es el mismo intento, aceptado desde otro navegador o antes de
+ * que se borraran los datos del sitio. El registro que
  * pide el criterio de aceptación 3 ("con marca temporal") es el propio
  * evento consent_accepted que local_samce/capture manda la primera vez.
  *
@@ -105,6 +108,9 @@ function(Capture, Notice, Transport) {
          * @param {Object} config
          * @param {number} config.attemptid
          * @param {number} [config.cmid] el cuestionario, para consumir una aceptación pendiente.
+         * @param {boolean} [config.accepted] el servidor ya tiene la constancia del aviso de este intento.
+         * @param {boolean} [config.firstcapture] con accepted: todavía no llegó ningún lote del intento,
+         *        así que la captura emite consent_accepted.
          * @param {number} [config.flushms]
          * @param {string} config.noticetitle
          * @param {string} config.noticebody
@@ -142,6 +148,16 @@ function(Capture, Notice, Transport) {
                 if (Notice.takePending(storage, config.cmid, Date.now())) {
                     Notice.markAccepted(storage, config.attemptid);
                     startCapture(config, {consentacceptedat: true});
+                    return;
+                }
+
+                // El servidor ya tiene la constancia del aviso de este intento, aunque
+                // este navegador no tenga la marca (otro navegador, datos del sitio
+                // borrados, un perfil nuevo): no se vuelve a preguntar. Antes el aviso
+                // tapaba otra vez un intento ya aceptado al entrar de nuevo (N4).
+                if (config.accepted) {
+                    Notice.markAccepted(storage, config.attemptid);
+                    startCapture(config, {consentacceptedat: !!config.firstcapture});
                     return;
                 }
 

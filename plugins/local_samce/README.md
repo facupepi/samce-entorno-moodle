@@ -163,7 +163,9 @@ cuestionario, «Comenzar intento» abre primero el aviso: qué se registra, adó
 van los datos, quién accede (y que puede descargar los resultados), el responsable, el plazo de conservación y los
 derechos del alumno. Solo con «Leí el aviso y continúo» se crea el intento; con
 «Volver» no se crea nada. La constancia queda en el servidor, con la hora, y la
-captura no arranca sin ella.
+captura no arranca sin ella. El aviso se acepta una vez por intento: al entrar de
+nuevo a un intento aceptado (tras un corte, o desde otro navegador) no vuelve a
+salir.
 
 **Una puerta del lado del servidor.** El aviso no es solo un cartel encima de la
 página: en `startattempt.php`, `attempt.php` y `summary.php`, el complemento
