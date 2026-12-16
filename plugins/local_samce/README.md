@@ -43,7 +43,7 @@ La contraseña del docente nunca sale de Moodle.
 
 ## Avisar cuando alguien rinde
 
-`classes/observer.php` escucha dos eventos internos de Moodle:
+`classes/observer.php` escucha tres eventos internos de Moodle:
 
 | | |
 |---|---|
@@ -57,8 +57,11 @@ manda por POST de servidor a servidor a `POST /sessions/moodle-event`. El
 backend cifra tanto el id como el nombre del alumno antes de guardarlos
 (ver architecture.md en samce-backend) — nunca quedan en texto plano.
 
-El alumno no ve nada distinto ni tiene que permitir nada, y el docente no tiene
-que activar el examen: alcanza con que exista. El identificador del examen sale
+Estos avisos no le agregan nada al alumno: lo que él ve, el aviso de monitoreo
+antes de empezar y la franja al pie mientras rinde, está en «Antes de empezar y
+mientras rinde». El docente no tiene que activar el examen: alcanza con que
+exista. Con `capture_enabled` encendido, se monitorean todos los cuestionarios
+del campus. El identificador del examen sale
 de la instancia del módulo y no del identificador del recurso en el curso, que
 son números distintos y fácilmente confundibles.
 
@@ -205,10 +208,10 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | Ajuste | Qué es |
 |---|---|
 | `launchsecret` | el secreto compartido con el backend, que firma los dos tipos de aviso |
-| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
+| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. **No viene vacío**: trae el panel del equipo, así que en un campus propio se cambia siempre. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
 | `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada. Si lo guardado no sirve (por ejemplo, un `http://` de antes de la 0.3.31), la página de ajustes muestra arriba de este campo que el monitoreo está apagado |
-| `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento |
-| `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido** |
+| `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento. Encendido, vale para **todos los cuestionarios del campus**: no hay un ajuste por curso ni por cuestionario |
+| `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido**: con `capture_enabled`, todos los cuestionarios del campus pasan a exigirlo |
 | `controllercontact` | el responsable de la base de datos y su contacto, que el aviso le muestra al alumno |
 | `retentionnotice` | el plazo de conservación que el aviso informa; sin cargar, el aviso dice que todavía no está definido |
 | `institutionname` | el nombre de la institución que usa SAMCE, hasta 120 caracteres |
