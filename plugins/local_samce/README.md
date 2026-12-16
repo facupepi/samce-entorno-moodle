@@ -203,8 +203,8 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | Ajuste | Qué es |
 |---|---|
 | `launchsecret` | el secreto compartido con el backend, que firma los dos tipos de aviso |
-| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. También exige `https://` |
-| `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada |
+| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
+| `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada. Si lo guardado no sirve (por ejemplo, un `http://` de antes de la 0.3.31), la página de ajustes muestra arriba de este campo que el monitoreo está apagado |
 | `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento |
 | `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido** |
 | `controllercontact` | el responsable de la base de datos y su contacto, que el aviso le muestra al alumno |
@@ -220,7 +220,12 @@ docente. Sin el nombre no viaja ninguno, y el panel dice solo SAMCE. Si
 `controllercontact` está vacío, el aviso al alumno nombra como responsable de los
 datos a esta institución, con su contacto; el resto del aviso es igual para
 todas. Un texto con HTML, demasiado largo o un sitio sin `https://` no se puede
-guardar, porque el backend descartaría la institución entera. El logo se sirve
+guardar, porque el backend descartaría la institución entera. Por lo mismo, si
+la dirección del logo no la acepta el backend (un campus servido por `http://`
+que no es la propia computadora, o una dirección de más de 512 caracteres), el
+lanzamiento lleva la institución sin el logo. El logo tiene que ser PNG o JPG
+por el nombre, por el tipo y por el contenido: un SVG se rechaza al guardar y no
+se sirve aunque haya quedado guardado. El logo se sirve
 sin pedir ingreso (`local_samce_pluginfile()` en `lib.php`), porque el panel vive
 en otro dominio: no hay que cargar una imagen que no sea pública.
 

@@ -258,3 +258,31 @@ todas las mitades son tardías reenviaba cada evento decenas de veces: en la
 prueba, 100 eventos tardíos costaban 1280 pedidos. Contarlo como descartado no
 sirve, porque el aviso de descartes también llegaría tarde. En Moodle queda la
 traza con `debugging()`.
+
+## Lo que corrigió la auditoría del Sprint 5 (0.3.32)
+
+La auditoría del 15/12/2026 sobre la 0.3.30 y la 0.3.31 dejó cinco arreglos en
+el complemento:
+
+- **El logo que el backend rechaza no viaja (H1).** El backend descarta la
+  institución entera si `logo_url` no es https (o http de `localhost` o
+  `127.0.0.1`) o pasa de 512 caracteres. La dirección la arma Moodle desde su
+  `wwwroot`, así que el administrador no la puede corregir al guardar.
+  `institution::claim()` la omite cuando no pasa esa regla, y el nombre, el
+  sitio y el contacto siguen viajando.
+- **La dirección del panel se controla también al usarla (H3).** Igual que
+  `backendurl`: los dos lanzamientos cortan con `panelurlinsecure` si lo
+  guardado no es https. Un valor de antes de la 0.3.31 no pasó por el control
+  al guardar.
+- **Un `backendurl` que no sirve se ve en los ajustes (H4).** La regla de la
+  0.3.31 se mantiene: sin https no se manda nada. Pero un campus que actualiza
+  con un `http://` guardado quedaba sin monitoreo y sin ninguna señal visible.
+  Ahora la página de ajustes muestra un aviso de error arriba del campo, y lo
+  mismo con `panelurl`.
+- **El SVG se rechaza por su tipo (H5).** `is_valid_image()` de Moodle da por
+  buena una imagen SVG, y la extensión la filtraba solo el selector de
+  archivos. Ahora el logo tiene que ser PNG o JPG por el nombre, por el tipo y
+  por el contenido al guardarlo, y `local_samce_pluginfile()` sirve solo esos
+  dos tipos.
+- **El mensaje de https nombra los tres hosts aceptados (H7):** `localhost`,
+  `127.0.0.1` y `host.docker.internal`, que es el que usa la réplica local.
