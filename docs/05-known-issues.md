@@ -10,7 +10,7 @@ Cada punto de esta lista hizo fallar algo de verdad. Conviene leerla antes de to
 
 **Los registros de Apache son enlaces a la salida estándar del contenedor.** Hacerles `tail` cuelga el proceso indefinidamente, porque son tuberías. Para ver los registros hay que usar `docker logs moodle-docker-webserver-1`.
 
-**`/var/www/html/favicon.ico` no existe** y la configuración de Apache desvía todo lo inexistente a `r.php`. Consecuencia: pedir un archivo que no existe **ejecuta PHP**, no devuelve un error barato. Esto arruinó un diagnóstico entero, explicado en [02-rendimiento.md](02-rendimiento.md).
+**`/var/www/html/favicon.ico` no existe** y la configuración de Apache desvía todo lo inexistente a `r.php`. Consecuencia: pedir un archivo que no existe **ejecuta PHP**, no devuelve un error barato. Esto arruinó un diagnóstico entero, explicado en [02-performance.md](02-performance.md).
 
 **El ajuste del acelerador de PHP vive dentro del contenedor** y se pierde si se recrea con `docker compose down`. Hay que volver a copiarlo.
 
@@ -26,15 +26,15 @@ Cada punto de esta lista hizo fallar algo de verdad. Conviene leerla antes de to
 
 **El tema Adaptable emite avisos si dos ajustes de cuadros informativos no están definidos.** Se resuelve dejándolos como cadenas vacías.
 
-**La función que borra archivos de un área acepta una ruta, no una condición.** Pasarle un filtro vacía el área completa sin dar error. Detalle en [04-identidad-visual.md](04-identidad-visual.md).
+**La función que borra archivos de un área acepta una ruta, no una condición.** Pasarle un filtro vacía el área completa sin dar error. Detalle en [04-visual-identity.md](04-visual-identity.md).
 
-**Un bloque puede figurar en el código fuente y no verse**, si cayó en el panel lateral colapsable. Detalle en [04-identidad-visual.md](04-identidad-visual.md).
+**Un bloque puede figurar en el código fuente y no verse**, si cayó en el panel lateral colapsable. Detalle en [04-visual-identity.md](04-visual-identity.md).
 
 ## Síntomas y qué mirar
 
 | Síntoma | Causa probable |
 |---|---|
-| El sitio tarda 15 s o más por página | Modo de depuración activado. Ver [02-rendimiento.md](02-rendimiento.md) |
+| El sitio tarda 15 s o más por página | Modo de depuración activado. Ver [02-performance.md](02-performance.md) |
 | La primera carga tras purgar cachés tarda 30 s | Normal: se regenera la hoja de estilos del tema |
 | Una imagen no aparece | Comprobar que **responda**, no que su dirección esté en la página |
 | Un bloque no se ve pero el verificador dice que está | Cayó en el panel lateral. Correr el paso 2 |
