@@ -9,13 +9,16 @@
  * archivo que ya no está. En ese caso se vuelve a poner el de la réplica.
  *
  * Requiere las imágenes en /tmp/imagenes_cvg, igual que 2_aplicar_identidad.php.
- * Uso: php 4_institucion.php
+ * Uso: php 4_institucion.php (en la réplica local, ver «La institución en la
+ * réplica local» en el README).
  */
 
 define('CLI_SCRIPT', true);
 require('/var/www/html/config.php');
 
 use local_samce\institution;
+
+const LOGO_DE_LA_REPLICA = '/tmp/imagenes_cvg/logo_blanco.png';
 
 echo "=== INSTITUCIÓN EN LOCAL_SAMCE ===\n";
 if (!class_exists(institution::class)) {
@@ -24,6 +27,15 @@ if (!class_exists(institution::class)) {
 }
 
 $primeravez = !get_config('local_samce', 'replica_institution');
+
+// Antes de marcar nada: si faltara la imagen, la marca de abajo haría que la
+// próxima corrida no volviera a intentar el logo (auditoría del Sprint 5, H6).
+if ($primeravez && !is_readable(LOGO_DE_LA_REPLICA)) {
+    fwrite(STDERR, "  Falta " . LOGO_DE_LA_REPLICA . ". Copiá las imágenes con:\n"
+        . "  docker cp ..\\imagenes moodle-docker-webserver-1:/tmp/imagenes_cvg\n");
+    exit(1);
+}
+
 if ($primeravez) {
     $datos = [
         'institutionname'    => 'Universidad Tecnológica Nacional, Facultad Regional San Francisco',
@@ -48,7 +60,7 @@ if (($actual === null && $primeravez) || $perdido) {
     $fs->create_file_from_pathname([
         'contextid' => $contexto, 'component' => 'local_samce', 'filearea' => institution::LOGO_AREA,
         'itemid' => 0, 'filepath' => '/', 'filename' => 'logo.png',
-    ], '/tmp/imagenes_cvg/logo_blanco.png');
+    ], LOGO_DE_LA_REPLICA);
     set_config('institutionlogo', '/logo.png', 'local_samce');
     echo $perdido ? "  El logo no estaba en el disco: se volvió a cargar.\n" : "  Logo cargado.\n";
 } else {
