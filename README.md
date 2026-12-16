@@ -58,7 +58,7 @@ hace que Moodle registre la actualización al arrancar.
 La copia se hace desde la raíz de este repositorio, con el complemento sin
 cambios a medio guardar: se lleva lo que haya en su carpeta, esté o no en un
 commit. Con `rsync`, como en la guía de despliegue de `samce-backend`
-(`docs/DEPLOYMENT.md`, §5):
+(`docs/deployment.md`, §5):
 
 ```bash
 rsync -a --delete --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs ../samce-moodle-plugin/ plugins/local_samce/
@@ -304,7 +304,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8000/login/index.php
 docker stop moodle-docker-webserver-1 moodle-docker-db-1 moodle-docker-mailpit-1
 ```
 
-Más operaciones en [docs/01-instalacion.md](docs/01-instalacion.md).
+Más operaciones en [docs/01-installation.md](docs/01-installation.md).
 
 ---
 
@@ -340,16 +340,16 @@ más `MOODLE_DATAROOT` para el volumen de datos.
 
 | Documento | Contenido |
 |---|---|
-| [01-instalacion.md](docs/01-instalacion.md) | Instalar desde cero y operar el entorno |
-| [02-rendimiento.md](docs/02-rendimiento.md) | Por qué el sitio iba a 15 s por página y cómo se resolvió |
-| [03-complementos.md](docs/03-complementos.md) | Los 7 complementos: cuáles, por qué y cómo se detectaron |
-| [04-identidad-visual.md](docs/04-identidad-visual.md) | Colores, tipografías, logotipos y portada |
-| [05-problemas-conocidos.md](docs/05-problemas-conocidos.md) | Las trampas que ya costaron horas |
-| [panorama-cierre-sprint-3.md](docs/panorama-cierre-sprint-3.md) | Cómo quedó la réplica al cierre del Sprint 3 y los pull requests del sprint |
-| [panorama-cierre-sprint-4.md](docs/panorama-cierre-sprint-4.md) | Cómo quedó la réplica al cierre del Sprint 4 y los pull requests del sprint |
+| [01-installation.md](docs/01-installation.md) | Instalar desde cero y operar el entorno |
+| [02-performance.md](docs/02-performance.md) | Por qué el sitio iba a 15 s por página y cómo se resolvió |
+| [03-plugins.md](docs/03-plugins.md) | Los 7 complementos: cuáles, por qué y cómo se detectaron |
+| [04-visual-identity.md](docs/04-visual-identity.md) | Colores, tipografías, logotipos y portada |
+| [05-known-issues.md](docs/05-known-issues.md) | Las trampas que ya costaron horas |
+| [sprint-3-overview.md](docs/sprint-3-overview.md) | Cómo quedó la réplica al cierre del Sprint 3 y los pull requests del sprint |
+| [sprint-4-overview.md](docs/sprint-4-overview.md) | Cómo quedó la réplica al cierre del Sprint 4 y los pull requests del sprint |
 
 Si algo no funciona, **empezá por
-[05-problemas-conocidos.md](docs/05-problemas-conocidos.md)**: es probable que
+[05-known-issues.md](docs/05-known-issues.md)**: es probable que
 ya esté ahí.
 
 ---
@@ -367,7 +367,7 @@ scripts/                     para levantarlo en la propia máquina
   samce_preguntas.php        importa las preguntas de la evaluación
   crear_parcial_local.php    crea el Segundo Parcial (réplica del campus) y rend01 a rend06
   parcial_railway.json       las preguntas de ese parcial, copiadas del de Railway
-  opcache-samce.ini          el ajuste de rendimiento de PHP (ver 01-instalacion.md)
+  opcache-samce.ini          el ajuste de rendimiento de PHP (ver 01-installation.md)
 
 Dockerfile                   la misma réplica, como imagen
 deploy/                      lo que sólo aplica a la versión publicada

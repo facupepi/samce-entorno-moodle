@@ -19,7 +19,7 @@
 | `C:\dev\samce\moodle-docker` | Definición de los contenedores |
 | `C:\dev\samce\moodle\config.php` | Configuración, incluido el modo de depuración |
 
-**El código va fuera de cualquier carpeta sincronizada en la nube.** Son casi treinta mil archivos: un servicio de sincronización los subiría uno por uno, y si usa descarga a demanda puede dejarlos sin contenido local, con lo cual Docker leería archivos vacíos. Además agrega latencia justo sobre el punto que ya es lento (ver [02-rendimiento.md](02-rendimiento.md)).
+**El código va fuera de cualquier carpeta sincronizada en la nube.** Son casi treinta mil archivos: un servicio de sincronización los subiría uno por uno, y si usa descarga a demanda puede dejarlos sin contenido local, con lo cual Docker leería archivos vacíos. Además agrega latencia justo sobre el punto que ya es lento (ver [02-performance.md](02-performance.md)).
 
 Dentro del contenedor `moodle-docker-webserver-1`:
 
@@ -106,4 +106,4 @@ docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php
 
 Los cambios en los archivos se reflejan de inmediato, sin reiniciar nada.
 
-**Para depurar conviene reactivar el modo de desarrollador** en `config.php`, asumiendo que el sitio se pondrá lento mientras dure, y volver a dejarlo en cero al terminar. El motivo está en [02-rendimiento.md](02-rendimiento.md).
+**Para depurar conviene reactivar el modo de desarrollador** en `config.php`, asumiendo que el sitio se pondrá lento mientras dure, y volver a dejarlo en cero al terminar. El motivo está en [02-performance.md](02-performance.md).

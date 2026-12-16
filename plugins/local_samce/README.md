@@ -55,7 +55,7 @@ En los tres casos arma un aviso con el intento, el alumno (id y nombre), el
 curso y el examen, lo firma con el mismo mecanismo y el mismo secreto, y lo
 manda por POST de servidor a servidor a `POST /sessions/moodle-event`. El
 backend cifra tanto el id como el nombre del alumno antes de guardarlos
-(ver ARCHITECTURE.md en samce-backend) — nunca quedan en texto plano.
+(ver architecture.md en samce-backend) — nunca quedan en texto plano.
 
 El alumno no ve nada distinto ni tiene que permitir nada, y el docente no tiene
 que activar el examen: alcanza con que exista. El identificador del examen sale
@@ -154,7 +154,7 @@ sale de la cola en un solo envío y no se reintenta. Con `rejected`, el navegado
 lo partía en mitades para aislar un evento malo y reenviaba cada evento decenas
 de veces. El cambio es solo de PHP, así que vale también con un JS viejo en la
 caché del navegador (versión 0.3.29). Por qué llegan eventos después de entregar
-está en `docs/DECISIONES.md`.
+está en `docs/decisions.md`.
 
 ## Antes de empezar y mientras rinde
 
@@ -193,7 +193,7 @@ intento se entrega o queda abandonado; guarda el resultado, y el docente ve en e
 las alertas de la sesión, con su nivel de riesgo y una explicación en lenguaje
 llano. El análisis trabaja con los mismos eventos, avisos de examen y marcas de
 captura que el complemento ya enviaba, así que conectarlo no cambió nada de lo
-que corre en Moodle. Cómo y cuándo se analiza está en `docs/ARCHITECTURE.md` de
+que corre en Moodle. Cómo y cuándo se analiza está en `docs/architecture.md` de
 `samce-backend`, sección «Comunicación con el motor de análisis».
 
 ## Configurar
@@ -250,7 +250,7 @@ observers ni los textos.
 **Despliegue en conjunto con el backend: el backend primero.** Un complemento
 que manda un tipo de evento nuevo contra un backend que todavía no lo conoce
 pierde el lote entero de hasta cien eventos que lo contiene, sin que nadie se
-entere. Ver `docs/DEPLOYMENT.md` en `samce-backend`.
+entere. Ver `docs/deployment.md` en `samce-backend`.
 
 Requiere Moodle 4.5.
 

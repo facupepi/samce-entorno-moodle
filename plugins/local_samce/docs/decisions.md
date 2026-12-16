@@ -2,7 +2,7 @@
 
 Qué se decidió en `local_samce`, por qué, y qué se descartó. La lista de tipos de
 evento y los topes de tamaño se acuerdan con `samce-backend` (ver su
-`docs/DEPLOYMENT.md`).
+`docs/deployment.md`).
 
 ## El registro es autoinformado
 
@@ -30,7 +30,7 @@ sobre la que se propone sostener el tratamiento es la función evaluativa de la
 institución, con el aviso como información previa obligatoria (art. 6). Los
 nombres del proyecto (HU11, RF05, el evento `consent_accepted`) siguen diciendo
 "consentimiento" por historia; el texto que ve el alumno ya no. La decisión
-final sobre la base legal es de la institución (ver `docs/PRIVACIDAD.md` en
+final sobre la base legal es de la institución (ver `docs/privacy.md` en
 `samce-backend`).
 
 La constancia de que el alumno vio el aviso se guarda **en el servidor**, como

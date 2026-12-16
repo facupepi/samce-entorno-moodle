@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * alumno vio el aviso (local_samce_notice_<intento>), que se exporta con los
  * datos del usuario y Moodle borra cuando borra al usuario. Moodle nunca
  * exporta ni borra datos alojados en un sistema externo: lo que vive en el
- * backend es problema aparte de este archivo (ver docs/PRIVACIDAD.md). Declarar el envío lo hace visible y
+ * backend es problema aparte de este archivo (ver docs/privacy.md). Declarar el envío lo hace visible y
  * documentado para el administrador del sitio; el borrado real de lo que
  * guarda samce-backend es un problema aparte que este archivo no resuelve.
  *
