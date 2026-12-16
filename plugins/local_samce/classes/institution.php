@@ -28,10 +28,18 @@ class institution {
     const LOGO_MAX_BYTES = 204800;
     /** Sin SVG, que puede traer código, ni WebP, que Moodle 4.5 no conoce y serviría como un archivo cualquiera. */
     const LOGO_TYPES = ['.png', '.jpg', '.jpeg'];
+    /**
+     * Los tipos que se guardan y se sirven. El selector de archivos filtra por
+     * extensión con `LOGO_TYPES`, pero lo que manda es el tipo del archivo: un SVG
+     * llega igual con un pedido armado a mano, y Moodle lo da por imagen válida.
+     */
+    const LOGO_MIMETYPES = ['image/png', 'image/jpeg'];
 
     const NAME_MAX = 120;
     const URL_MAX = 255;
     const CONTACT_MAX = 200;
+    /** El tope de `logo_url` en el backend. La dirección la arma Moodle, no el administrador. */
+    const LOGO_URL_MAX = 512;
 
     /**
      * Qué tiene de malo un valor, o null si se puede guardar. Vacío siempre vale.
@@ -63,15 +71,61 @@ class institution {
     }
 
     /**
+     * Si el backend acepta esta dirección del logo: la misma regla que
+     * `parseInstitution` de samce-backend, hasta 512 letras, sin < ni > ni
+     * caracteres de control, con https o con http solo para localhost o
+     * 127.0.0.1 (la réplica local sirve el campus sin cifrar). El backend no
+     * acepta host.docker.internal para el logo, porque lo pide el navegador.
+     */
+    public static function logo_url_ok(string $url): bool {
+        if ($url === '' || mb_strlen($url) > self::LOGO_URL_MAX ||
+                preg_match('/[<>\x00-\x1F\x7F-\x9F]/u', $url) !== 0) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (!is_array($parts) || empty($parts['host']) || isset($parts['user'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme'] ?? '');
+        return $scheme === 'https' || ($scheme === 'http' && in_array($parts['host'], ['localhost', '127.0.0.1'], true));
+    }
+
+    /**
+     * Si un archivo sirve como logo: PNG o JPG por la extensión y por el tipo.
+     * Deja afuera el SVG aunque venga con otro nombre (auditoría del Sprint 5, H5).
+     *
+     * @param string $filename El nombre del archivo.
+     * @param string ...$mimetypes Los tipos que se conocen del archivo: el que guardó Moodle y el de su contenido.
+     */
+    public static function is_logo(string $filename, string ...$mimetypes): bool {
+        $dot = strrpos($filename, '.');
+        if ($dot === false || !in_array(strtolower(substr($filename, $dot)), self::LOGO_TYPES, true) || !$mimetypes) {
+            return false;
+        }
+        foreach ($mimetypes as $mimetype) {
+            if (!in_array(strtolower($mimetype), self::LOGO_MIMETYPES, true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * El bloque `institution` del lanzamiento, sin los datos que faltan. Null si
      * no hay nombre: un sitio o un logo sueltos no dicen de quién son.
+     *
+     * El logo va solo si el backend lo acepta. Un campus servido por http:// con
+     * un nombre que no es de la propia computadora (http://192.168.0.10), o un
+     * archivo con un nombre muy largo, arman una dirección que el backend
+     * rechaza, y con ella descartaría la institución entera, nombre incluido
+     * (auditoría del Sprint 5, H1). Así se pierde solo el logo.
      */
     public static function claim(string $name, string $url, string $contact, string $logourl): ?array {
         $claim = array_filter([
             'name'     => trim($name),
             'url'      => trim($url),
             'contact'  => trim($contact),
-            'logo_url' => $logourl,
+            'logo_url' => self::logo_url_ok($logourl) ? $logourl : '',
         ], function ($value) {
             return $value !== '';
         });
@@ -122,7 +176,7 @@ class institution {
      */
     private static function logo_url(): string {
         $file = self::logo_file();
-        if ($file === null) {
+        if ($file === null || !self::is_logo($file->get_filename(), $file->get_mimetype())) {
             return '';
         }
         return \moodle_url::make_pluginfile_url($file->get_contextid(), 'local_samce', self::LOGO_AREA,

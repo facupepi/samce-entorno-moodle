@@ -177,8 +177,11 @@ class event_batch {
         }
         $scheme = strtolower($parts['scheme'] ?? '');
         return $scheme === 'https' || ($scheme === 'http' &&
-            in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', 'host.docker.internal'], true));
+            in_array(strtolower($parts['host']), self::LOCAL_HOSTS, true));
     }
+
+    /** Los nombres de la propia computadora que admiten http://. El mensaje `urlinsecure` los nombra a los tres. */
+    const LOCAL_HOSTS = ['localhost', '127.0.0.1', 'host.docker.internal'];
 
     /**
      * Arma la URL del endpoint de eventos de interacción a partir de la URL
@@ -196,5 +199,24 @@ class event_batch {
         $url = preg_replace('#/sessions/moodle-event/?$#', '/sessions/moodle-events', trim($backendurl), 1, $count);
 
         return $count === 1 ? $url : '';
+    }
+
+    /**
+     * Por qué no sirve una dirección del backend, o null si sirve o está vacía.
+     * Es la misma regla que `events_url()`, dicha con el nombre de la cadena que
+     * la explica: la usan el control al guardar y el aviso de los ajustes cuando
+     * lo guardado antes de la 0.3.31 deja el monitoreo apagado.
+     *
+     * @param string $backendurl El valor del ajuste `backendurl`.
+     * @return string|null 'urlinsecure', 'backendurlinvalid' o null.
+     */
+    public static function backend_url_problem(string $backendurl): ?string {
+        if (trim($backendurl) === '') {
+            return null;
+        }
+        if (!self::is_secure_url($backendurl)) {
+            return 'urlinsecure';
+        }
+        return self::events_url($backendurl) === '' ? 'backendurlinvalid' : null;
     }
 }

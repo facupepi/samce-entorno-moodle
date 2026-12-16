@@ -40,19 +40,34 @@ class admin_setting_backendurl extends \admin_setting_configtext {
             return $base;
         }
 
-        $trimmed = trim((string) $data);
-        if ($trimmed === '') {
-            // Vacío es válido: es el valor por defecto, y hasta que no se
-            // configure, el monitoreo simplemente no manda nada a ningún lado.
-            return true;
-        }
+        // Vacío es válido: es el valor por defecto, y hasta que no se
+        // configure, el monitoreo simplemente no manda nada a ningún lado.
+        $problem = event_batch::backend_url_problem((string) $data);
+        return $problem === null ? true : get_string($problem, 'local_samce');
+    }
 
-        if (!event_batch::is_secure_url($trimmed)) {
-            return get_string('urlinsecure', 'local_samce');
+    /**
+     * El ajuste con un aviso arriba cuando lo que está guardado no sirve. El
+     * control de `validate()` corre solo al guardar: un campus que tenía
+     * `http://` antes de la 0.3.31 actualiza sin pasar por él, y desde ahí la
+     * captura, el aviso y la puerta del servidor quedan apagados (auditoría del
+     * Sprint 5, H4). Sin este aviso, lo único que quedaba era un `debugging()`
+     * que en producción no se ve.
+     *
+     * @param mixed $data El valor guardado.
+     * @param string $query Lo que se busca en los ajustes.
+     * @return string El HTML del ajuste.
+     */
+    public function output_html($data, $query = '') {
+        global $OUTPUT;
+
+        $html = parent::output_html($data, $query);
+        $problem = event_batch::backend_url_problem((string) $this->get_setting());
+        if ($problem === null) {
+            return $html;
         }
-        if (event_batch::events_url($trimmed) === '') {
-            return get_string('backendurlinvalid', 'local_samce');
-        }
-        return true;
+        $warning = $OUTPUT->notification(get_string('backendurloff', 'local_samce',
+            get_string($problem, 'local_samce')), \core\output\notification::NOTIFY_ERROR, false);
+        return $warning . $html;
     }
 }

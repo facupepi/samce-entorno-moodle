@@ -131,7 +131,10 @@ function local_samce_pluginfile($course, $cm, $context, $filearea, $args, $force
         return false;
     }
     $file = \local_samce\institution::logo_file();
-    if ($file === null || $file->get_filename() !== end($args)) {
+    // Solo PNG o JPG: un SVG servido desde el dominio del campus podría ejecutar
+    // código al abrirlo (auditoría del Sprint 5, H5).
+    if ($file === null || $file->get_filename() !== end($args) ||
+            !\local_samce\institution::is_logo($file->get_filename(), $file->get_mimetype())) {
         return false;
     }
     send_stored_file($file, DAYSECS, 0, $forcedownload, ['cacheability' => 'public'] + $options);

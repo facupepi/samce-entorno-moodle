@@ -232,6 +232,20 @@ class event_batch_test extends \PHPUnit\Framework\TestCase {
     }
 
     /**
+     * El aviso de los ajustes (auditoría del Sprint 5, H4) usa esta regla para
+     * decir que un valor guardado antes de la 0.3.31 deja el monitoreo apagado.
+     */
+    public function test_the_backend_url_problem_says_why_monitoring_is_off(): void {
+        $this->assertNull(event_batch::backend_url_problem(''));
+        $this->assertNull(event_batch::backend_url_problem('  '));
+        $this->assertNull(event_batch::backend_url_problem('https://backend.example/sessions/moodle-event'));
+        $this->assertNull(event_batch::backend_url_problem('http://host.docker.internal:8080/sessions/moodle-event'));
+        $this->assertSame('urlinsecure', event_batch::backend_url_problem('http://samce.intranet/sessions/moodle-event'));
+        $this->assertSame('urlinsecure', event_batch::backend_url_problem('http://192.168.0.10/sessions/moodle-event'));
+        $this->assertSame('backendurlinvalid', event_batch::backend_url_problem('https://backend.example/otra/ruta'));
+    }
+
+    /**
      * El lote firmado que sale de acá es el que verifica el backend: el
      * payload tiene que llevar los eventos como lista de objetos.
      */

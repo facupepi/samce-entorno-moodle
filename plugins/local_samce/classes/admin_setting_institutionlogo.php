@@ -39,7 +39,12 @@ class admin_setting_institutionlogo extends \admin_setting_configstoredfile {
                 if ($file->get_filesize() > institution::LOGO_MAX_BYTES) {
                     return get_string('institutionlogotoobig', 'local_samce');
                 }
-                if (!$file->is_valid_image()) {
+                // is_valid_image() da por buena una imagen SVG, que puede traer
+                // código: además se exige PNG o JPG por el nombre, por el tipo que
+                // guardó Moodle y por el contenido (auditoría del Sprint 5, H5).
+                $info = $file->is_valid_image() ? $file->get_imageinfo() : false;
+                if (!$info || !institution::is_logo($file->get_filename(), $file->get_mimetype(),
+                        (string) ($info['mimetype'] ?? ''))) {
                     return get_string('institutionlogonotimage', 'local_samce');
                 }
             }
