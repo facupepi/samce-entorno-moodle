@@ -258,3 +258,61 @@ todas las mitades son tardías reenviaba cada evento decenas de veces: en la
 prueba, 100 eventos tardíos costaban 1280 pedidos. Contarlo como descartado no
 sirve, porque el aviso de descartes también llegaría tarde. En Moodle queda la
 traza con `debugging()`.
+
+## Lo que corrigió la auditoría del Sprint 5 (0.3.32)
+
+La auditoría del 15/12/2026 sobre la 0.3.30 y la 0.3.31 dejó cinco arreglos en
+el complemento:
+
+- **El logo que el backend rechaza no viaja (H1).** El backend descarta la
+  institución entera si `logo_url` no es https (o http de `localhost` o
+  `127.0.0.1`) o pasa de 512 caracteres. La dirección la arma Moodle desde su
+  `wwwroot`, así que el administrador no la puede corregir al guardar.
+  `institution::claim()` la omite cuando no pasa esa regla, y el nombre, el
+  sitio y el contacto siguen viajando.
+- **La dirección del panel se controla también al usarla (H3).** Igual que
+  `backendurl`: los dos lanzamientos cortan con `panelurlinsecure` si lo
+  guardado no es https. Un valor de antes de la 0.3.31 no pasó por el control
+  al guardar.
+- **Un `backendurl` que no sirve se ve en los ajustes (H4).** La regla de la
+  0.3.31 se mantiene: sin https no se manda nada. Pero un campus que actualiza
+  con un `http://` guardado quedaba sin monitoreo y sin ninguna señal visible.
+  Ahora la página de ajustes muestra un aviso de error arriba del campo, y lo
+  mismo con `panelurl`.
+- **El SVG se rechaza por su tipo (H5).** `is_valid_image()` de Moodle da por
+  buena una imagen SVG, y la extensión la filtraba solo el selector de
+  archivos. Ahora el logo tiene que ser PNG o JPG por el nombre, por el tipo y
+  por el contenido al guardarlo, y `local_samce_pluginfile()` sirve solo esos
+  dos tipos.
+- **El mensaje de https nombra los tres hosts aceptados (H7):** `localhost`,
+  `127.0.0.1` y `host.docker.internal`, que es el que usa la réplica local.
+
+## El aviso no vuelve a salir sobre un intento aceptado (0.3.33, N4)
+
+En la ejecución del 15/12/2026 el aviso de monitoreo volvió a tapar un intento
+que el alumno ya había aceptado, al entrar de nuevo, y trabó al rendidor a mitad
+de la sesión 1009.
+
+**Por qué pasaba.** El servidor guarda la constancia del aviso por intento
+(`local_samce_notice_<intento>`) y la puerta del servidor deja pasar con ella.
+Pero las dos páginas que muestran el aviso decidían solo con la marca del
+navegador (`local_samce:consent:<intento>` en `localStorage`): `consent.js` en
+la página del intento, y `consent_gate.js` en la del cuestionario, que además de
+`unfinishedattemptid` exigía esa marca. Sin ella (otro navegador, un perfil nuevo
+de Chrome, como el que abre el rendidor en cada sesión, o los datos del sitio
+borrados) el servidor dejaba entrar y el navegador volvía a pedir el aviso.
+
+**Qué cambió.** Manda la constancia del servidor:
+
+- `hook_callbacks` le pasa a `consent.js` si el intento ya tiene la constancia
+  (`accepted`). Con ella no se muestra el aviso, se repone la marca del
+  navegador y arranca la captura. La aceptación pendiente de la página del
+  cuestionario se sigue mirando antes, así que el camino normal no cambia.
+- `consent_accepted` no se repite: con la constancia del servidor se emite solo
+  si todavía no llegó ningún lote del intento (`firstcapture`, la marca
+  `capture_watch::SEEN_PREFIX` que pone `send_events.php`). Así cubre el caso
+  en que se perdió la aceptación pendiente antes de la primera página.
+- `consent_gate.js` no pregunta al continuar un intento cuando llega
+  `unfinishedattemptid`, que el servidor manda solo si tiene la constancia.
+
+Sin la constancia del servidor el aviso se sigue pidiendo igual que antes.

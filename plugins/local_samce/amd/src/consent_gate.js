@@ -30,7 +30,8 @@ define('local_samce/consent_gate', ['local_samce/consent_notice', 'local_samce/t
         /**
          * @param {Object} config
          * @param {number} config.cmid el cuestionario.
-         * @param {number} [config.unfinishedattemptid] intento en curso del alumno, si lo hay.
+         * @param {number} [config.unfinishedattemptid] intento en curso del alumno, solo si el
+         *        servidor ya tiene la constancia de su aviso.
          * @param {string} config.noticetitle
          * @param {string} config.noticebody
          * @param {string} config.noticeaccept
@@ -53,8 +54,12 @@ define('local_samce/consent_gate', ['local_samce/consent_notice', 'local_samce/t
                 }
                 var now = (deps && deps.now) || Date.now;
 
-                // Continuar un intento en el que ya aceptó en este navegador: no hay nada que preguntar.
-                if (config.unfinishedattemptid && Notice.alreadyAccepted(storage, config.unfinishedattemptid)) {
+                // Continuar un intento con el aviso ya aceptado: no hay nada que preguntar.
+                // El servidor manda unfinishedattemptid solo si tiene la constancia de ese
+                // intento, y con ella la puerta del servidor deja retomarlo; antes además se
+                // exigía la marca de este navegador, y sin ella (otro navegador, datos
+                // borrados) el aviso volvía a salir sobre un intento ya aceptado (N4).
+                if (config.unfinishedattemptid) {
                     return;
                 }
 

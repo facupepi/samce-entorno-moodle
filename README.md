@@ -226,7 +226,21 @@ docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php
 docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.31 (2026121400). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
+La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.33 (2026121501). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
+
+### La institución en la réplica local
+
+En Railway, `deploy/entrypoint.sh` carga la institución en cada arranque. En la réplica local hay que hacerlo una vez a mano, con el complemento en la 0.3.30 o posterior ya instalado (paso anterior) y después de `2_aplicar_identidad.php`, que es el que deja las imágenes en `/tmp/imagenes_cvg`:
+
+```powershell
+cd C:\dev\samce-entorno-moodle\scripts
+docker cp ..\imagenes moodle-docker-webserver-1:/tmp/imagenes_cvg   # si no se copiaron en los cuatro pasos
+docker cp .\4_institucion.php moodle-docker-webserver-1:/tmp/
+docker exec moodle-docker-webserver-1 php /tmp/4_institucion.php
+docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
+```
+
+Tiene que mostrar el nombre, el sitio y el contacto, y «Logo cargado.». Si falta `/tmp/imagenes_cvg/logo_blanco.png`, el script termina con error sin cargar nada, así que se puede volver a correr después de copiar las imágenes. Los textos se cargan una sola vez: después manda lo que se cambie en *Administración del sitio → Extensiones → Extensiones locales → SAMCE*. El panel los muestra desde el próximo ingreso del docente.
 
 ### Si no se captura nada
 

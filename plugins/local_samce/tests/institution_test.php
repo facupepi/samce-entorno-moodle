@@ -60,6 +60,46 @@ class institution_test extends \PHPUnit\Framework\TestCase {
         $this->assertNull(institution::claim('  ', 'https://i.example', 'a@i.example', 'https://c.example/l.png'));
     }
 
+    /**
+     * Auditoría del Sprint 5, H1: un logo que el backend rechaza viaja sin el
+     * logo, en lugar de hacer que se descarte la institución entera.
+     */
+    public function test_a_logo_the_backend_would_reject_does_not_travel(): void {
+        foreach (['http://192.168.0.10/pluginfile.php/1/local_samce/institutionlogo/1/l.png',
+                'http://campus.intranet/pluginfile.php/1/local_samce/institutionlogo/1/l.png',
+                'http://host.docker.internal/pluginfile.php/l.png',
+                'https://campus.example/' . str_repeat('%C3%B1', 90) . '.png',
+                'https://usuario@campus.example/l.png', 'campus.example/l.png'] as $logo) {
+            $this->assertSame(['name' => 'Instituto', 'url' => 'https://i.example'],
+                institution::claim('Instituto', 'https://i.example', '', $logo), $logo);
+        }
+    }
+
+    public function test_a_logo_from_https_or_this_computer_travels(): void {
+        foreach (['https://campus.example/pluginfile.php/1/local_samce/institutionlogo/1/l.png',
+                'http://localhost:8080/pluginfile.php/1/local_samce/institutionlogo/1/l.png',
+                'http://127.0.0.1/pluginfile.php/l.png',
+                'https://campus.example/' . str_repeat('a', institution::LOGO_URL_MAX - 27) . '.png'] as $logo) {
+            $this->assertTrue(institution::logo_url_ok($logo), $logo);
+            $this->assertSame($logo, institution::claim('Instituto', '', '', $logo)['logo_url'] ?? null, $logo);
+        }
+    }
+
+    /** Auditoría del Sprint 5, H5: el SVG queda afuera por el tipo, no solo por la extensión. */
+    public function test_only_png_or_jpg_are_logos(): void {
+        $this->assertTrue(institution::is_logo('logo.png', 'image/png'));
+        $this->assertTrue(institution::is_logo('Logo.JPG', 'image/jpeg', 'image/jpeg'));
+        $this->assertTrue(institution::is_logo('logo.jpeg', 'IMAGE/JPEG'));
+        $this->assertFalse(institution::is_logo('logo.svg', 'image/svg+xml'));
+        $this->assertFalse(institution::is_logo('logo.png', 'image/svg+xml'));
+        $this->assertFalse(institution::is_logo('logo.png', 'image/png', 'image/svg+xml'));
+        $this->assertFalse(institution::is_logo('logo.svg', 'image/png'));
+        $this->assertFalse(institution::is_logo('logo.webp', 'image/webp'));
+        $this->assertFalse(institution::is_logo('logo', 'image/png'));
+        $this->assertFalse(institution::is_logo('logo.png'));
+        $this->assertFalse(institution::is_logo('logo.png', ''));
+    }
+
     public function test_the_notice_names_the_controller_then_the_institution(): void {
         $this->assertSame('Oficina de Datos', institution::controller(' Oficina de Datos ', 'Instituto', 'a@i.example'));
         $this->assertSame('Instituto, a@i.example', institution::controller('', 'Instituto', 'a@i.example'));

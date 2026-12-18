@@ -111,9 +111,20 @@ class hook_callbacks {
             // captura no arranque sin la aceptación explícita del alumno. Es
             // consent.js el que decide, ya en el navegador, si hace falta
             // mostrar el aviso o si alcanza con arrancar la captura.
+            // Si el servidor ya tiene la constancia del aviso de este intento, el navegador
+            // no lo vuelve a mostrar aunque le falte su propia marca (otro navegador, datos
+            // del sitio borrados, un perfil nuevo de Chrome): la puerta del servidor ya dejó
+            // pasar por esa constancia, y tapar el examen con el aviso de nuevo trababa al
+            // alumno que entraba otra vez a un intento aceptado (N4, 15/12/2026).
+            $accepted = \local_samce\external\accept_notice::is_accepted((int) $attempt->id);
             $PAGE->requires->js_call_amd('local_samce/consent', 'init', [[
                 'attemptid'     => (int) $attempt->id,
                 'cmid'          => $PAGE->cm ? (int) $PAGE->cm->id : 0,
+                'accepted'      => $accepted,
+                // Todavía no llegó ningún lote de este intento: el evento consent_accepted no
+                // salió, y la captura lo emite. Si ya llegó alguno, no se repite.
+                'firstcapture'  => $accepted && get_user_preferences(
+                    capture_watch::SEEN_PREFIX . (int) $attempt->id, null) === null,
                 'flushms'       => self::FLUSH_INTERVAL_MS,
                 'noticetitle'   => get_string('consentnoticetitle', 'local_samce'),
                 'noticebody'    => self::notice_body(),
@@ -167,7 +178,8 @@ class hook_callbacks {
         }
 
         // El intento en curso del alumno, si tiene uno: retomarlo no vuelve a
-        // pedir el consentimiento en el navegador donde ya aceptó.
+        // pedir el consentimiento si el servidor ya tiene la constancia de ese
+        // intento, en este navegador o en cualquier otro.
         $unfinished = $DB->get_field_select('quiz_attempts', 'id',
             'quiz = :quiz AND userid = :userid AND state = :state AND preview = 0',
             ['quiz' => $PAGE->cm->instance, 'userid' => $USER->id, 'state' => 'inprogress']);

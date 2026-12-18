@@ -40,6 +40,11 @@ $panelurl = get_config('local_samce', 'panelurl');
 if (empty($panelurl)) {
     throw new moodle_exception('missingpanelurl', 'local_samce');
 }
+// El ajuste exige https al guardarlo, pero un valor de antes de la 0.3.31 no
+// pasó por ese control: sin esto, el token firmado viajaría sin cifrar.
+if (!\local_samce\event_batch::is_secure_url($panelurl)) {
+    throw new moodle_exception('panelurlinsecure', 'local_samce');
+}
 
 $now = time();
 $claims = [
