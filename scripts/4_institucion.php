@@ -28,8 +28,8 @@ if (!class_exists(institution::class)) {
 
 $primeravez = !get_config('local_samce', 'replica_institution');
 
-// Antes de marcar nada: si faltara la imagen, la marca de abajo haría que la
-// próxima corrida no volviera a intentar el logo (auditoría del Sprint 5, H6).
+// Antes de cargar nada: si falta la imagen, se avisa cómo copiarla (auditoría del
+// Sprint 5, H6).
 if ($primeravez && !is_readable(LOGO_DE_LA_REPLICA)) {
     fwrite(STDERR, "  Falta " . LOGO_DE_LA_REPLICA . ". Copiá las imágenes con:\n"
         . "  docker cp ..\\imagenes moodle-docker-webserver-1:/tmp/imagenes_cvg\n");
@@ -48,7 +48,6 @@ if ($primeravez) {
         }
         printf("  %-20s %s\n", $ajuste, get_config('local_samce', $ajuste));
     }
-    set_config('replica_institution', 1, 'local_samce');
 }
 
 $fs = get_file_storage();
@@ -56,6 +55,9 @@ $actual = institution::logo_file();
 $perdido = $actual !== null && !$fs->get_file_system()->is_file_readable_locally_by_storedfile($actual);
 if (($actual === null && $primeravez) || $perdido) {
     $contexto = context_system::instance()->id;
+    // Sin la marca mientras el logo se repone: si se corta entre el borrado y la
+    // copia, el próximo arranque lo vuelve a intentar.
+    set_config('replica_institution', 0, 'local_samce');
     $fs->delete_area_files($contexto, 'local_samce', institution::LOGO_AREA);
     $fs->create_file_from_pathname([
         'contextid' => $contexto, 'component' => 'local_samce', 'filearea' => institution::LOGO_AREA,
@@ -66,3 +68,7 @@ if (($actual === null && $primeravez) || $perdido) {
 } else {
     echo "  Logo: sin cambios.\n";
 }
+
+// Recién ahora, con los textos y el logo cargados: marcado antes, un arranque
+// cortado en la copia del logo dejaba la réplica sin logo para siempre.
+set_config('replica_institution', 1, 'local_samce');

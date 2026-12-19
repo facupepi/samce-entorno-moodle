@@ -46,12 +46,13 @@ el complemento de la semana pasada. Para comprobar que está al día, con los do
 repositorios clonados al lado:
 
 ```bash
-diff -r plugins/local_samce ../samce-moodle-plugin      --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs
+diff -r --strip-trailing-cr plugins/local_samce ../samce-moodle-plugin --exclude=.git --exclude=dev --exclude=.github
 ```
 
-Sin salida quiere decir que la copia coincide con el original. `README.md` y
-`docs` quedan fuera de la comparación porque la copia tiene los suyos, distintos
-de los del complemento. Si aparece algo,
+Sin salida quiere decir que la copia coincide con el original, también en su
+`README.md` y en `docs`. Quedan afuera solo `dev` y `.github`, que son
+herramientas de desarrollo y no se instalan. `--strip-trailing-cr` evita los
+avisos falsos de Windows, donde git cambia los fines de línea. Si aparece algo,
 se copia de nuevo y se sube `$plugin->version` en `version.php`, que es lo que
 hace que Moodle registre la actualización al arrancar.
 
@@ -61,19 +62,19 @@ commit. Con `rsync`, como en la guía de despliegue de `samce-backend`
 (`docs/deployment.md`, §5):
 
 ```bash
-rsync -a --delete --exclude=.git --exclude=README.md --exclude=dev --exclude=.github --exclude=node_modules --exclude=docs ../samce-moodle-plugin/ plugins/local_samce/
+rsync -a --delete --exclude=.git --exclude=dev --exclude=.github ../samce-moodle-plugin/ plugins/local_samce/
 ```
 
 En Windows, donde no suele estar `rsync`, el equivalente es `robocopy`, que
 termina bien con cualquier código de salida menor que 8:
 
 ```powershell
-robocopy ..\samce-moodle-plugin plugins\local_samce /MIR /XD .git .github dev node_modules docs /XF README.md .git
+robocopy ..\samce-moodle-plugin plugins\local_samce /MIR /XD .git .github dev /XF .git
 ```
 
-Los dos borran de la copia lo que ya no está en el complemento y dejan el
-`README.md` y `docs` propios. `.git` va en las dos listas de `robocopy` porque,
-según cómo se clonó el complemento, es una carpeta o un archivo.
+Los dos borran de la copia lo que ya no está en el complemento. `.git` va en las
+dos listas de `robocopy` porque, según cómo se clonó el complemento, es una
+carpeta o un archivo.
 
 ---
 
@@ -226,7 +227,7 @@ docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/upgrade.php
 docker exec -w /var/www/html moodle-docker-webserver-1 php admin/cli/purge_caches.php
 ```
 
-La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.33 (2026121501). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
+La versión instalada tiene que ser la que figura en `plugins/local_samce/version.php` de este repositorio: hoy, la 0.3.35 (2026121900). La vista general de complementos de la administración (`/admin/plugins.php`) muestra `local_samce` con esa versión.
 
 ### La institución en la réplica local
 
@@ -244,11 +245,12 @@ Tiene que mostrar el nombre, el sitio y el contacto, y «Logo cargado.». Si fal
 
 ### Si no se captura nada
 
-Casi siempre es una de tres cosas, y ninguna avisa:
+Casi siempre es una de cuatro cosas, y solo la última avisa:
 
 1. `capture_enabled = 0` en la configuración del complemento.
 2. El complemento de la réplica está desactualizado (ver arriba).
 3. El backend se desplegó después del complemento y no reconoce lo que este manda.
+4. La `backendurl` guardada no sirve: no empieza con `https://` (salvo `localhost`, `127.0.0.1` o `host.docker.internal`) o no termina en `/sessions/moodle-event`. La página de ajustes del complemento lo dice arriba de ese campo. En la réplica local va con `http://host.docker.internal:8080/sessions/moodle-event`.
 
 ### Cuestionarios y alumnos de prueba
 
