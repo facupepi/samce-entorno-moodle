@@ -16,6 +16,7 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/samce/classes/token_signer.php');
 
 use local_samce\institution;
+use local_samce\plain_name;
 use local_samce\token_signer;
 
 // Vigencia del token de lanzamiento: viaja en la URL del redirect, así que
@@ -57,7 +58,7 @@ $claims = [
     'username'       => $USER->username,
     'display_name'   => fullname($USER),
     'course_id'      => (int) $course->id,
-    'course_name'    => $course->fullname,
+    'course_name'    => plain_name::from_html(format_string($course->fullname, true, ['context' => $context])),
     'role'           => 'docente',
     'iat'            => $now,
     'exp'            => $now + LAUNCH_TOKEN_TTL_SECONDS,

@@ -9,10 +9,17 @@ defined('MOODLE_INTERNAL') || die();
  * de alumnos a un servidor externo (punto 24 de la revisión externa del
  * 23/09/2026).
  *
- * Declara el envío al backend (metadata) y la única cosa que el plugin guarda
- * localmente: una preferencia de usuario por intento con la hora en que el
- * alumno vio el aviso (local_samce_notice_<intento>), que se exporta con los
- * datos del usuario y Moodle borra cuando borra al usuario. Moodle nunca
+ * Declara el envío al backend y al panel (metadata) y lo que el plugin guarda
+ * del usuario en Moodle: las preferencias con la hora en que vio el aviso y las
+ * marcas de captura de cada intento, que se exportan con los datos del usuario
+ * y Moodle borra cuando borra al usuario.
+ *
+ * Un aviso de examen que no pudo salir queda además en la cola de tareas de
+ * Moodle (task_adhoc, que declara el núcleo) hasta que sale o, si se agotan los
+ * reintentos, hasta 4 semanas. Lleva los identificadores del alumno, del
+ * intento, del curso y del cuestionario, y no su nombre (ver observer.php).
+ *
+ * Moodle nunca
  * exporta ni borra datos alojados en un sistema externo: lo que vive en el
  * backend es problema aparte de este archivo (ver docs/privacy.md). Declarar el envío lo hace visible y
  * documentado para el administrador del sitio; el borrado real de lo que

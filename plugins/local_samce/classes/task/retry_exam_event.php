@@ -3,13 +3,14 @@
 namespace local_samce\task;
 
 use local_samce\backend_notifier;
+use local_samce\observer;
 
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Reintenta, más tarde, un aviso de examen que no pudo notificarse a
- * samce-backend en el momento (punto 1 de la revisión externa del
- * 23/09/2026).
+ * Reintenta, más tarde, un aviso de examen (de inicio, de entrega o de
+ * abandono) que no pudo notificarse a samce-backend en el momento (punto 1 de
+ * la revisión externa del 23/09/2026).
  *
  * Sin esto, un aviso de inicio perdido (un corte de red de medio segundo
  * alcanza) hace que la sesión de ese alumno nunca se cree: todo lo que
@@ -26,6 +27,13 @@ defined('MOODLE_INTERNAL') || die();
  * moodle_attempt_id (ver exam_session.go), así que un reintento que en
  * realidad ya no hacía falta no duplica nada.
  *
+ * Dos límites. Moodle corre una tarea hasta 12 veces, con una espera que
+ * arranca en 60 segundos y se duplica: si el backend sigue caído unas 34 horas
+ * después del primer reintento, el aviso se pierde. Y si al correr falta el
+ * secreto o la dirección no sirve, la tarea termina sin enviar nada y no vuelve
+ * aunque después se corrijan. Los dos casos quedan en los registros de tareas
+ * de Moodle.
+ *
  * @package local_samce
  */
 class retry_exam_event extends \core\task\adhoc_task {
@@ -35,6 +43,11 @@ class retry_exam_event extends \core\task\adhoc_task {
     }
 
     public function execute() {
+        // El ajuste se pudo apagar después de encolar: apagado no sale nada de nadie.
+        if (!get_config('local_samce', 'capture_enabled')) {
+            return;
+        }
+
         $claims = (array) $this->get_custom_data();
 
         $secret = get_config('local_samce', 'launchsecret');
@@ -42,13 +55,22 @@ class retry_exam_event extends \core\task\adhoc_task {
         if (empty($secret) || \local_samce\event_batch::events_url((string) $backendurl) === '') {
             // Sigue sin configurarse: reintentar a ciegas no sirve de nada,
             // y observer.php ya lo dejó anotado con debugging() la primera
-            // vez. No se lanza excepción, para no reprogramar para siempre
-            // algo que solo un cambio de configuración puede arreglar.
+            // vez. No se lanza excepción, para no reprogramar algo que solo
+            // un cambio de configuración puede arreglar.
+            mtrace('local_samce: se descarta el aviso de examen, falta el secreto o la dirección del backend no sirve');
             return;
         }
 
-        if (!backend_notifier::send_exam_event($claims, $secret, $backendurl, true)) {
+        // No se encola (ver observer.php): se lee recién ahora.
+        $claims['student_name'] = observer::student_name((int) ($claims['moodle_user_id'] ?? 0));
+
+        $outcome = backend_notifier::send_exam_event($claims, $secret, $backendurl, true);
+        if ($outcome === backend_notifier::RETRY) {
             throw new \moodle_exception('taskretryexameventfailed', 'local_samce');
+        }
+        if ($outcome === backend_notifier::REJECTED) {
+            mtrace('local_samce: el backend rechazó el aviso de examen y reintentarlo no lo arregla (moodle_attempt_id=' .
+                (int) ($claims['moodle_attempt_id'] ?? 0) . ')');
         }
     }
 }

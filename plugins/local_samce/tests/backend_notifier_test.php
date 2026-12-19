@@ -33,6 +33,17 @@ class backend_notifier_test extends \PHPUnit\Framework\TestCase {
         }
     }
 
+    /** Un aviso mal armado o demasiado grande recibe siempre la misma respuesta. */
+    public function test_only_what_can_improve_is_retried(): void {
+        foreach ([[0, 0], [7, 0], [28, 200], [0, 401], [0, 403], [0, 404], [0, 429], [0, 500], [0, 503]] as [$errno, $code]) {
+            $this->assertSame(backend_notifier::RETRY, backend_notifier::outcome($errno, $code), "errno $errno, HTTP $code");
+        }
+        foreach ([400, 409, 413, 422] as $code) {
+            $this->assertSame(backend_notifier::REJECTED, backend_notifier::outcome(0, $code), "HTTP $code");
+        }
+        $this->assertSame(backend_notifier::SENT, backend_notifier::outcome(0, 200));
+    }
+
     public function test_the_background_retry_is_more_patient(): void {
         $this->assertGreaterThan(backend_notifier::REQUEST_TIMEOUT_MS, backend_notifier::BACKGROUND_TIMEOUT_MS);
         $this->assertGreaterThan(backend_notifier::REQUEST_CONNECT_TIMEOUT_MS, backend_notifier::BACKGROUND_CONNECT_TIMEOUT_MS);

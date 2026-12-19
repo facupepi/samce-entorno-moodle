@@ -20,6 +20,22 @@ defined('MOODLE_INTERNAL') || die();
 class token_signer {
 
     /**
+     * Hasta cuántos caracteres puede medir un token de lanzamiento. El backend
+     * lee hasta 16 KiB de cuerpo en POST /auth/moodle/verify
+     * (handlers/request_limits.go, maxTokenRequestBytes), y el token viaja ahí
+     * dentro de un JSON. Si ese tope cambia, este cambia con él.
+     */
+    const MAX_LAUNCH_TOKEN_CHARS = 16000;
+
+    /**
+     * Si el backend va a poder leer este token de lanzamiento. El general lleva
+     * todos los cursos del docente, así que puede no entrar.
+     */
+    public static function fits_launch(string $token): bool {
+        return strlen($token) <= self::MAX_LAUNCH_TOKEN_CHARS;
+    }
+
+    /**
      * Firma un conjunto de claims con el secreto compartido.
      *
      * @param array $claims Pares clave-valor a incluir en el payload (por

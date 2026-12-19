@@ -28,7 +28,7 @@ class lang_test extends \PHPUnit\Framework\TestCase {
     public function test_the_https_message_names_every_local_address(): void {
         foreach (['es', 'en'] as $lang) {
             $strings = $this->strings($lang);
-            foreach (['urlinsecure', 'panelurloff'] as $key) {
+            foreach (['urlinsecure', 'panelurloff', 'panelurl_desc'] as $key) {
                 foreach (event_batch::LOCAL_HOSTS as $host) {
                     $this->assertStringContainsString($host, $strings[$key], "$lang/$key");
                 }

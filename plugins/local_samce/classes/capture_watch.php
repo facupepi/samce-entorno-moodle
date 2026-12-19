@@ -67,7 +67,11 @@ class capture_watch {
         set_user_preference($name, time(), $userid);
 
         $task = new \local_samce\task\send_capture_status();
-        $task->set_custom_data(['attemptid' => $attemptid, 'state' => $state]);
+        // seq y t los arma el servidor de Moodle, una sola vez: el seq parte de la
+        // hora, igual que el del navegador, y es el mismo en cada reintento.
+        $ms = (int) round(microtime(true) * 1000);
+        $task->set_custom_data(['attemptid' => $attemptid, 'state' => $state,
+            't' => $ms, 'seq' => $ms * 1000 + random_int(0, 999)]);
         \core\task\manager::queue_adhoc_task($task);
     }
 

@@ -8,7 +8,10 @@ cómo rinde (cambios de foco, cadencia de tecleo, mouse, portapapeles, ventana).
 
 Es la única pieza que corre dentro de Moodle, y está pensada para que lo que se
 le pide al Campus Virtual sea lo mínimo posible: no habilita servicios web, no
-emite tokens de alcance amplio y no guarda nada.
+emite tokens de alcance amplio y no crea tablas propias. Guarda solo la constancia
+de que el alumno vio el aviso y las marcas de captura de cada intento, como
+preferencias del usuario, y el logo de la institución. Si un aviso de examen no
+puede salir, espera en la cola de tareas de Moodle, sin el nombre del alumno.
 
 ## Abrir el panel sin una segunda contraseña
 
@@ -32,7 +35,9 @@ la tiene y arma el token con la lista completa en lugar de un curso único.
 
 Esa lista se resuelve de nuevo en cada lanzamiento, así que la relación entre
 docente y curso no se guarda en ninguna parte: Moodle sigue siendo el único que
-la sabe.
+la sabe. Con demasiados cursos (más de cien, según el largo de sus nombres) la
+lista no entra en el pedido que acepta el backend: el complemento lo dice y
+propone entrar desde cada curso.
 
 El token lo firma `classes/token_signer.php` con HMAC-SHA256 y dura sesenta
 segundos. Viaja en la URL del redirect, y una URL queda en el historial y en los
@@ -136,8 +141,9 @@ configurado, el alumno responde, navega y entrega igual. Antes de esperar al
 backend, la función externa libera la sesión de Moodle: la llamada AJAX toma el
 bloqueo de escritura de la sesión, y una demora de SAMCE trabaría la página
 siguiente del alumno, que necesita esa misma sesión. Los avisos de inicio y
-entrega del observer también tienen timeouts propios (2 s para conectar, 3 s en
-total).
+entrega del observer también tienen tiempos propios: esperan hasta 0,5 s para
+conectar y 0,8 s en total. Si no alcanzan, los reintenta una tarea en segundo
+plano, que espera hasta 2 s y 5 s.
 
 **Qué pasa con lo que no salió.** Los eventos esperan en una cola guardada en
 `sessionStorage`, que sobrevive a la recarga de la página (cada pregunta de un
@@ -209,7 +215,7 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | Ajuste | Qué es |
 |---|---|
 | `launchsecret` | el secreto compartido con el backend, que firma los dos tipos de aviso |
-| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. Viene **vacío**: mientras no se cargue, el ingreso al panel avisa que falta. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
+| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. Viene **vacío**: mientras no se cargue, el ingreso al panel avisa que falta. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`). Se controla al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
 | `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada. Si lo guardado no sirve (por ejemplo, un `http://` de antes de la 0.3.31), la página de ajustes muestra arriba de este campo que el monitoreo está apagado |
 | `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento. Encendido, vale para **todos los cuestionarios del campus**: no hay un ajuste por curso ni por cuestionario |
 | `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido**: con `capture_enabled`, todos los cuestionarios del campus pasan a exigirlo |
@@ -224,9 +230,9 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 y el panel los muestra en su barra y en su pie, desde el próximo ingreso de cada
 docente. Sin el nombre no viaja ninguno, y el panel dice solo SAMCE. Si
 `controllercontact` está vacío, el aviso al alumno nombra como responsable de los
-datos a esta institución, con su contacto; el resto del aviso es igual para
-todas. Un texto con HTML, demasiado largo o un sitio sin `https://` no se puede
-guardar, porque el backend descartaría la institución entera. Por lo mismo, si
+datos a esta institución, con su contacto, y si no lo tiene cargado le dice que
+lo consulte con su docente; el resto del aviso es igual para todas. Un texto con
+HTML, demasiado largo o un sitio sin `https://` no se puede guardar, porque el backend descartaría la institución entera. Por lo mismo, si
 la dirección del logo no la acepta el backend (un campus servido por `http://`
 que no es la propia computadora, o una dirección de más de 512 caracteres), el
 lanzamiento lleva la institución sin el logo. El logo tiene que ser PNG o JPG
@@ -288,15 +294,22 @@ y no con otro, y que no lleve caracteres que se rompan al viajar en una URL.
 tamaños, `seq`, `data`), y que un `data` vacío siga siendo un objeto al volver
 a serializarse: como lista, el backend rechazaría el lote entero.
 
-Los otros siete cubren decisiones que se separaron de Moodle para poder
+Otros nueve cubren decisiones que se separaron de Moodle para poder
 probarlas solas: `browser_check_test` (con qué navegador se puede rendir),
 `gate_policy_test` (cuándo la puerta del servidor frena a un alumno),
 `send_policy_test` (qué hace la función externa con cada respuesta del backend
 y los topes de eventos por minuto y por intento), `backend_notifier_test` (el
 envío de los avisos de examen), `capture_watch_test` (cuándo se marca que la
 captura no estuvo), `preference_cleanup_test` (qué se borra junto con un
-cuestionario) e `institution_test` (qué datos de la institución se pueden guardar
-y cuáles viajan). La integración continua corre los nueve con
+cuestionario), `institution_test` (qué datos de la institución se pueden guardar
+y cuáles viajan), `plain_name_test` (los nombres de cursos y exámenes viajan como
+texto) y `lang_test` (las cadenas de los dos idiomas).
+
+`exam_event_test` sigue un aviso de punta a punta: lo que manda el observer, lo
+que queda en la cola cuando falla y lo que hace la tarea al correr. Usa los
+reemplazos mínimos de Moodle de `dev/moodle-stubs/`.
+
+La integración continua los corre todos con
 `dev/phpunit-bootstrap.php`, que espera el complemento en `local/samce` dentro
 de un árbol de Moodle, y además revisa la sintaxis de todos los archivos PHP.
 
@@ -327,6 +340,7 @@ launch_global.php     el lanzamiento con todas las materias del docente
 nojs.php              lo que ve el alumno si abre el examen con JavaScript apagado
 classes/
   token_signer.php    firma y verificación
+  plain_name.php      el nombre de un curso o examen, como texto plano
   observer.php        los avisos de examen
   backend_notifier.php  firma y manda un aviso de examen al backend
   event_batch.php     validación del lote de eventos de interacción

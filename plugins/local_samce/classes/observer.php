@@ -97,9 +97,7 @@ class observer {
         // es donde Moodle todavía tiene al alumno identificado de forma
         // confiable ($event->relateduserid) — el backend lo cifra igual que
         // el id antes de persistirlo (ver moodle_event.go).
-        $student = \core_user::get_user((int) $event->relateduserid);
-        // Acotado al largo de lo que el backend puede guardar.
-        $studentname = $student ? \core_text::substr(fullname($student), 0, 255) : '';
+        $studentname = self::student_name((int) $event->relateduserid);
 
         // Contexto del cuestionario: sin el límite de tiempo y la cantidad de
         // preguntas no hay cómo comparar sesiones de exámenes distintos.
@@ -132,27 +130,42 @@ class observer {
             'student_name'      => $studentname,
             'course_id'         => (int) $event->courseid,
             'quiz_id'           => $cm ? (int) $cm->instance : 0,
-            'quiz_name'         => $cm ? \core_text::substr(format_string($cm->name), 0, 255) : '',
+            'quiz_name'         => $cm ? \core_text::substr(plain_name::from_html(format_string($cm->name)), 0, 255) : '',
             // Hora del hecho en Moodle. iat se vuelve a estampar en cada
             // reintento del cron, así que no sirve para saber cuándo
             // arrancó o se entregó el intento.
             'occurred_at'       => (int) $event->timecreated,
         ] + $quizcontext;
 
-        if (backend_notifier::send_exam_event($claims, $secret, $backendurl)) {
+        if (backend_notifier::send_exam_event($claims, $secret, $backendurl) !== backend_notifier::RETRY) {
             return;
         }
 
-        // El envío inmediato falló (backend_notifier ya dejó el debugging()
-        // con el motivo). Sin la sesión que abre este aviso, todos los
-        // lotes de eventos de este alumno se van a rechazar con 404 después
+        // El envío inmediato falló y puede salir más tarde (backend_notifier ya
+        // dejó el debugging() con el motivo). Sin la sesión que abre este aviso,
+        // todos los lotes de eventos de este alumno se van a rechazar con 404 después
         // (punto 1 de la revisión externa del 23/09/2026), así que se
         // reintenta más tarde con una tarea en segundo plano, en vez de
         // darlo por perdido acá. Se encolan los claims, no el token: el
         // token ya firmado vence a los 60 segundos y la tarea puede tardar
-        // minutos en correr.
+        // minutos en correr. El nombre del alumno no se encola: Moodle guarda
+        // estos datos sin cifrar, y hasta 4 semanas si la tarea nunca sale. La
+        // tarea lo vuelve a leer al correr.
+        unset($claims['student_name']);
         $task = new \local_samce\task\retry_exam_event();
         $task->set_custom_data($claims);
         \core\task\manager::queue_adhoc_task($task);
+    }
+
+    /**
+     * El nombre y apellido de un alumno, acotado al largo de lo que el backend
+     * puede guardar. Vacío si el usuario no existe.
+     *
+     * @param int $userid
+     * @return string
+     */
+    public static function student_name(int $userid): string {
+        $student = \core_user::get_user($userid);
+        return $student ? \core_text::substr(fullname($student), 0, 255) : '';
     }
 }

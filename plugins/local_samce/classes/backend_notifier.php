@@ -42,6 +42,18 @@ class backend_notifier {
     const BACKGROUND_CONNECT_TIMEOUT_MS = 2000;
     const BACKGROUND_TIMEOUT_MS = 5000;
 
+    /** Qué pasó con un aviso (ver outcome). */
+    const SENT = 'sent';
+    const RETRY = 'retry';
+    const REJECTED = 'rejected';
+
+    /**
+     * Los rechazos que se pueden arreglar sin tocar el aviso: el secreto o la
+     * hora mal puestos (401, 403), la dirección o la sesión que todavía no están
+     * (404) y el límite de pedidos (429).
+     */
+    const RETRY_CODES = [401, 403, 404, 429];
+
     /**
      * Si el backend aceptó el aviso.
      *
@@ -59,6 +71,23 @@ class backend_notifier {
     }
 
     /**
+     * Qué hacer con un aviso según cómo contestó el backend. Un 400 o un 413 no
+     * mejora nunca: el mismo aviso va a recibir la misma respuesta, así que
+     * reintentarlo solo deja una tarea fallando en la cola de Moodle.
+     *
+     * @param int $errno El número de error de curl.
+     * @param int $httpcode El código HTTP de la respuesta, 0 si no hubo.
+     * @return string SENT, RETRY o REJECTED.
+     */
+    public static function outcome(int $errno, int $httpcode): string {
+        if (self::was_accepted($errno, $httpcode)) {
+            return self::SENT;
+        }
+        $retry = $errno !== 0 || $httpcode === 0 || $httpcode >= 500 || in_array($httpcode, self::RETRY_CODES, true);
+        return $retry ? self::RETRY : self::REJECTED;
+    }
+
+    /**
      * Firma y manda un aviso de examen. No lanza ninguna excepción: informa
      * el resultado en el valor de vuelta, y deja un debugging() con el
      * motivo cuando falla — nada de esto puede demorar ni ensuciar la
@@ -69,10 +98,9 @@ class backend_notifier {
      * @param string $secret Secreto compartido con MOODLE_LAUNCH_SECRET.
      * @param string $backendurl URL de samce-backend que recibe el aviso.
      * @param bool $background true desde la tarea en segundo plano: espera más.
-     * @return bool true si el backend lo aceptó (sin error de red y con un
-     *              código HTTP menor a 400).
+     * @return string SENT, RETRY o REJECTED (ver outcome).
      */
-    public static function send_exam_event(array $claims, string $secret, string $backendurl, bool $background = false): bool {
+    public static function send_exam_event(array $claims, string $secret, string $backendurl, bool $background = false): string {
         global $CFG;
 
         $now = time();
@@ -91,12 +119,12 @@ class backend_notifier {
         ]);
 
         $httpcode = (int) ($curl->get_info()['http_code'] ?? 0);
-        if (!self::was_accepted((int) $curl->get_errno(), $httpcode)) {
+        $outcome = self::outcome((int) $curl->get_errno(), $httpcode);
+        if ($outcome !== self::SENT) {
             $eventtype = $claims['event_type'] ?? '?';
             debugging('local_samce: fallo al notificar el evento "' . $eventtype . '" al backend' .
                 ($httpcode ? " (HTTP {$httpcode})" : '') . ': ' . $curl->error, DEBUG_NORMAL);
-            return false;
         }
-        return true;
+        return $outcome;
     }
 }

@@ -20,6 +20,7 @@ require(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/samce/classes/token_signer.php');
 
 use local_samce\institution;
+use local_samce\plain_name;
 use local_samce\token_signer;
 
 // Mismo TTL y mismo razonamiento que launch.php: el token viaja en la URL
@@ -51,7 +52,7 @@ $courseclaims = [];
 foreach ($courses as $course) {
     $courseclaims[] = [
         'id'   => (int) $course->id,
-        'name' => format_string($course->fullname),
+        'name' => plain_name::from_html(format_string($course->fullname)),
     ];
 }
 
@@ -70,5 +71,10 @@ $claims = [
 ] + institution::launch_claims();
 
 $token = token_signer::sign($claims, $secret);
+// Con demasiados cursos el backend no lee el pedido, y el panel diría que el
+// enlace venció: se corta acá, con el motivo y la otra forma de entrar.
+if (!token_signer::fits_launch($token)) {
+    throw new moodle_exception('toomanycourses', 'local_samce');
+}
 
 redirect(new moodle_url($panelurl, ['token' => $token]));

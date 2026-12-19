@@ -60,6 +60,16 @@ class institution_test extends \PHPUnit\Framework\TestCase {
         $this->assertNull(institution::claim('  ', 'https://i.example', 'a@i.example', 'https://c.example/l.png'));
     }
 
+    /** El backend recorta también los espacios Unicode: un nombre hecho solo de ellos es un nombre vacío. */
+    public function test_unicode_spaces_are_trimmed_like_the_backend_does(): void {
+        foreach (["\u{00A0}", "\u{3000}", " \u{00A0}\u{2003} "] as $blank) {
+            $this->assertNull(institution::error($blank, 120), json_encode($blank));
+            $this->assertNull(institution::claim($blank, 'https://i.example', '', ''), json_encode($blank));
+            $this->assertSame('', institution::controller('', $blank, 'a@i.example', '(sin contacto)'), json_encode($blank));
+        }
+        $this->assertSame(['name' => "Instituto\u{00A0}Uno"], institution::claim("\u{00A0}Instituto\u{00A0}Uno\u{3000}", '', '', ''));
+    }
+
     /**
      * Auditoría del Sprint 5, H1: un logo que el backend rechaza viaja sin el
      * logo, en lugar de hacer que se descarte la institución entera.
@@ -101,9 +111,10 @@ class institution_test extends \PHPUnit\Framework\TestCase {
     }
 
     public function test_the_notice_names_the_controller_then_the_institution(): void {
-        $this->assertSame('Oficina de Datos', institution::controller(' Oficina de Datos ', 'Instituto', 'a@i.example'));
-        $this->assertSame('Instituto, a@i.example', institution::controller('', 'Instituto', 'a@i.example'));
-        $this->assertSame('Instituto', institution::controller(' ', 'Instituto', ''));
-        $this->assertSame('', institution::controller('', '', 'a@i.example'));
+        $this->assertSame('Oficina de Datos', institution::controller(' Oficina de Datos ', 'Instituto', 'a@i.example', '(sin contacto)'));
+        $this->assertSame('Instituto, a@i.example', institution::controller('', 'Instituto', 'a@i.example', '(sin contacto)'));
+        // Sin contacto el aviso tiene que decirlo: si no, el alumno no sabe ante quién ejercer sus derechos.
+        $this->assertSame('Instituto (sin contacto)', institution::controller(' ', 'Instituto', '', '(sin contacto)'));
+        $this->assertSame('', institution::controller('', '', 'a@i.example', '(sin contacto)'));
     }
 }
