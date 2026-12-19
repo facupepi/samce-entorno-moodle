@@ -65,6 +65,14 @@ class token_signer_test extends \PHPUnit\Framework\TestCase {
         $this->assertNotSame($tokenA, $tokenB);
     }
 
+    /** El tope es el del cuerpo que lee el backend: 16 KiB con el JSON que envuelve al token. */
+    public function test_a_launch_token_has_to_fit_in_the_request(): void {
+        $largest = str_repeat('a', token_signer::MAX_LAUNCH_TOKEN_CHARS);
+        $this->assertTrue(token_signer::fits_launch($largest));
+        $this->assertLessThanOrEqual(16 * 1024, strlen(json_encode(['token' => $largest])));
+        $this->assertFalse(token_signer::fits_launch($largest . 'a'));
+    }
+
     public function test_token_has_no_padding_or_url_unsafe_characters(): void {
         $token = token_signer::sign(['username' => 'docente/demo+raro'], 'secreto');
 

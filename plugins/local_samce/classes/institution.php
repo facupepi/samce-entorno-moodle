@@ -50,7 +50,7 @@ class institution {
      * @return string|null El nombre de la cadena que lo explica.
      */
     public static function error(string $value, int $max, bool $web = false): ?string {
-        $value = trim($value);
+        $value = self::trim_text($value);
         if ($value === '') {
             return null;
         }
@@ -122,9 +122,9 @@ class institution {
      */
     public static function claim(string $name, string $url, string $contact, string $logourl): ?array {
         $claim = array_filter([
-            'name'     => trim($name),
-            'url'      => trim($url),
-            'contact'  => trim($contact),
+            'name'     => self::trim_text($name),
+            'url'      => self::trim_text($url),
+            'contact'  => self::trim_text($contact),
             'logo_url' => self::logo_url_ok($logourl) ? $logourl : '',
         ], function ($value) {
             return $value !== '';
@@ -136,15 +136,32 @@ class institution {
      * Quién figura como responsable de los datos en el aviso al alumno: el que
      * se cargó a propósito para eso y, si no, la institución con su contacto.
      * Vacío si no hay ninguno.
+     *
+     * @param string $controllercontact El responsable cargado a propósito.
+     * @param string $name El nombre de la institución.
+     * @param string $contact Su contacto.
+     * @param string $nocontact Qué decir cuando no hay contacto: el aviso manda al
+     *                          alumno a ejercer sus derechos ante este responsable,
+     *                          y sin eso no sabría a quién preguntarle.
      */
-    public static function controller(string $controllercontact, string $name, string $contact): string {
-        if (trim($controllercontact) !== '') {
-            return trim($controllercontact);
+    public static function controller(string $controllercontact, string $name, string $contact, string $nocontact): string {
+        $controllercontact = self::trim_text($controllercontact);
+        $name = self::trim_text($name);
+        $contact = self::trim_text($contact);
+        if ($controllercontact !== '' || $name === '') {
+            return $controllercontact;
         }
-        if (trim($name) === '') {
-            return '';
-        }
-        return trim($name) . (trim($contact) !== '' ? ', ' . trim($contact) : '');
+        return $contact !== '' ? $name . ', ' . $contact : $name . ' ' . $nocontact;
+    }
+
+    /**
+     * Saca los espacios de las puntas, también los Unicode (el de no separación,
+     * por ejemplo), igual que `strings.TrimSpace` del backend. Con `trim()`, un
+     * nombre hecho solo de esos espacios se firmaba, y el backend lo veía vacío y
+     * descartaba la institución entera.
+     */
+    private static function trim_text(string $value): string {
+        return preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $value) ?? trim($value);
     }
 
     /**
@@ -160,7 +177,7 @@ class institution {
     /** El responsable de los datos según lo configurado. Vacío si no hay nada. */
     public static function configured_controller(): string {
         return self::controller(self::setting('controllercontact'), self::setting('institutionname'),
-            self::setting('institutioncontact'));
+            self::setting('institutioncontact'), get_string('controllernocontact', 'local_samce'));
     }
 
     /** El archivo del logo, o null si no se cargó. */

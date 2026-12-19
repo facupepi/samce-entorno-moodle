@@ -54,8 +54,11 @@ hasta que alguien la configure a propósito.
 
 ## Reintentos
 
-- El aviso de inicio desde el observer espera 800 ms; si falla, una tarea en
-  segundo plano lo reintenta con esperas más largas.
+- Los avisos de inicio, entrega y abandono desde el observer esperan 800 ms; si
+  fallan, una tarea en segundo plano los reintenta con esperas más largas. Moodle
+  la corre hasta 12 veces, unas 34 horas: con el backend caído más que eso, el
+  aviso se pierde. Si al correr falta el secreto o la dirección no sirve, se
+  descarta, aunque después se corrijan.
 - Un 404 al mandar eventos significa "el intento todavía no tiene sesión": durante
   los primeros 10 minutos del intento se conserva el lote y se reintenta.
 - Lo que un lote rechazado se lleva puesto se acota partiéndolo en mitades para
@@ -335,3 +338,26 @@ Sin la constancia del servidor el aviso se sigue pidiendo igual que antes.
   Ahora, sin código HTTP no hubo respuesta.
 - **El registro de privacidad de Moodle incluye al docente (F043):** lo que viaja
   de él al abrir el panel.
+
+## Los hallazgos de gravedad baja de la revisión (0.3.35)
+
+- **Los nombres de cursos y exámenes viajan como texto (F186).** `format_string()`
+  devuelve HTML, y «Física & Química» llegaba como «Física &amp; Química» a los
+  archivos exportados. Los filtros (multilang) se siguen aplicando, ahora también
+  al entrar desde un curso.
+- **Un lanzamiento general que el backend no puede leer se corta en Moodle (F188)**,
+  con el motivo y la otra forma de entrar. Antes el panel decía que el enlace
+  había vencido. No se recorta la lista: al docente le faltarían cursos sin saberlo.
+- **Solo se reintenta lo que puede mejorar (F191, F192).** Un 400, un 409 o un 413
+  se descartan y quedan en el registro de la tarea. El aviso «Sin captura» repite
+  su `seq` en cada reintento, así no se duplica. Si llega más de 10 minutos
+  después del cierre se pierde: el backend sella la sesión, y no puede sumarle
+  nada después.
+- **Lo que espera en la cola respeta el ajuste y no lleva el nombre (F193, F198).**
+  Con `capture_enabled` apagado, una tarea ya encolada termina sin enviar nada. El
+  nombre del alumno se lee al correr la tarea. No se usó `set_userid()`: Moodle
+  cancela la tarea si la cuenta está suspendida, y se perdería la entrega.
+- **Sin contacto de la institución, el aviso lo dice (F195)** y manda al alumno a
+  consultarlo con su docente.
+- **Un nombre de institución hecho solo de espacios Unicode es un nombre vacío
+  (F197)**, como para el backend.
