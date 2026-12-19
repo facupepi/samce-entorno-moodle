@@ -43,6 +43,22 @@ class backend_notifier {
     const BACKGROUND_TIMEOUT_MS = 5000;
 
     /**
+     * Si el backend aceptó el aviso.
+     *
+     * El número de error de curl solo ve fallas de red (no conectó, timeout):
+     * un 404 o un 500 del backend lo cuenta como éxito. Y sin código HTTP no
+     * hubo respuesta, aunque tampoco haya error: es lo que deja Moodle cuando
+     * su propia seguridad de cURL bloquea la dirección y no manda nada.
+     *
+     * @param int $errno El número de error de curl.
+     * @param int $httpcode El código HTTP de la respuesta, 0 si no hubo.
+     * @return bool
+     */
+    public static function was_accepted(int $errno, int $httpcode): bool {
+        return $errno === 0 && $httpcode > 0 && $httpcode < 400;
+    }
+
+    /**
      * Firma y manda un aviso de examen. No lanza ninguna excepción: informa
      * el resultado en el valor de vuelta, y deja un debugging() con el
      * motivo cuando falla — nada de esto puede demorar ni ensuciar la
@@ -74,10 +90,8 @@ class backend_notifier {
             'CURLOPT_TIMEOUT_MS'        => $background ? self::BACKGROUND_TIMEOUT_MS : self::REQUEST_TIMEOUT_MS,
         ]);
 
-        // get_errno() solo ve fallas de red (no conectó, timeout): un 404 o
-        // un 500 del backend curl lo cuenta como éxito.
         $httpcode = (int) ($curl->get_info()['http_code'] ?? 0);
-        if ($curl->get_errno() || $httpcode >= 400) {
+        if (!self::was_accepted((int) $curl->get_errno(), $httpcode)) {
             $eventtype = $claims['event_type'] ?? '?';
             debugging('local_samce: fallo al notificar el evento "' . $eventtype . '" al backend' .
                 ($httpcode ? " (HTTP {$httpcode})" : '') . ': ' . $curl->error, DEBUG_NORMAL);

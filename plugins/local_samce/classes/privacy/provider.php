@@ -39,6 +39,13 @@ class provider implements
             'timestamps'  => 'privacy:metadata:samce_backend:timestamps',
             'interaction' => 'privacy:metadata:samce_backend:interaction',
         ], 'privacy:metadata:samce_backend');
+        // El docente, cuando abre el panel (launch.php y launch_global.php).
+        $collection->add_external_location_link('samce_panel', [
+            'userid'   => 'privacy:metadata:samce_panel:userid',
+            'username' => 'privacy:metadata:samce_panel:username',
+            'fullname' => 'privacy:metadata:samce_panel:fullname',
+            'courses'  => 'privacy:metadata:samce_panel:courses',
+        ], 'privacy:metadata:samce_panel');
 
         $collection->add_user_preference(
             \local_samce\external\accept_notice::PREFERENCE_PREFIX . '<intento>',

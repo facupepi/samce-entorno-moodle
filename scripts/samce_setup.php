@@ -60,14 +60,19 @@ if (!$curso = $DB->get_record('course', ['shortname' => $cursoshort])) {
 $contextocurso = context_course::instance($curso->id);
 
 // ---------------------------------------------------------------- Usuarios
+// La contraseña de las cuentas de prueba, al crearlas. La del entorno local es pública: en la versión publicada, que
+// se reconoce por MYSQLHOST, sale de SAMCE_DEMO_PASS, y sin ella es una al azar que nadie conoce.
+$publicada = (bool) getenv('MYSQLHOST');
+$clavedemo = getenv('SAMCE_DEMO_PASS') ?: ($publicada ? 'Sm1.' . random_string(24) : 'Samce.2026');
+
 function samce_usuario($username, $nombre, $apellido, $legajo) {
-    global $DB, $CFG;
+    global $DB, $CFG, $clavedemo;
     if ($u = $DB->get_record('user', ['username' => $username])) {
         return $u;
     }
     $u = new stdClass();
     $u->username = $username;
-    $u->password = 'Samce.2026';
+    $u->password = $clavedemo;
     $u->firstname = $nombre;
     $u->lastname = $apellido;
     $u->email = $username . '@samce.local';
@@ -195,8 +200,13 @@ if (!$DB->record_exists('quiz', ['course' => $curso->id, 'name' => 'Primer Parci
 
 purge_all_caches();
 cli_heading('Entorno listo');
-cli_writeln('Sitio:    http://localhost:8000');
-cli_writeln('Admin:    admin / Samce.2026');
-cli_writeln('Docente:  docente.demo / Samce.2026');
-cli_writeln('Alumnos:  alumno1, alumno2, alumno3 / Samce.2026');
+if ($publicada) {
+    // Los registros de la versión publicada no llevan contraseñas.
+    cli_writeln('Cuentas:  admin, docente.demo, alumno1, alumno2 y alumno3');
+} else {
+    cli_writeln('Sitio:    http://localhost:8000');
+    cli_writeln('Admin:    admin / Samce.2026');
+    cli_writeln('Docente:  docente.demo / ' . $clavedemo);
+    cli_writeln('Alumnos:  alumno1, alumno2, alumno3 / ' . $clavedemo);
+}
 cli_writeln('Curso:    Sistemas de Información II  ->  evaluación "Primer Parcial"');

@@ -36,6 +36,24 @@ class lang_test extends \PHPUnit\Framework\TestCase {
         }
     }
 
+    /**
+     * Lo que el aviso al alumno tiene que informar (docs/privacy.md §4 del
+     * backend): que hay un análisis automático con un nivel de riesgo, quién
+     * accede y que la huella publicada no se borra.
+     */
+    public function test_the_notice_says_what_is_done_with_the_data(): void {
+        $must = [
+            'es' => ['sistema automático', 'nivel de riesgo', 'personal del campus autorizado', 'Blockchain Federal Argentina', 'no se puede borrar'],
+            'en' => ['automatic system', 'risk level', 'campus staff authorised', 'Blockchain Federal Argentina', 'cannot be deleted'],
+        ];
+        foreach ($must as $lang => $phrases) {
+            $notice = $this->strings($lang)['consentnoticebody'];
+            foreach ($phrases as $phrase) {
+                $this->assertStringContainsString($phrase, $notice, $lang);
+            }
+        }
+    }
+
     public function test_both_languages_have_the_same_strings(): void {
         $es = array_keys($this->strings('es'));
         $en = array_keys($this->strings('en'));

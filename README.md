@@ -125,7 +125,7 @@ correrlo por tramos y verificar cada uno.
 | `docente.demo` | `Samce.2026` | Docente |
 | `alumno1` a `alumno3` | `Samce.2026` | Alumnos (legajos 16001 a 16003) |
 
-Son credenciales de un entorno de pruebas, sin datos reales de estudiantes.
+Son credenciales **del entorno local**, sin datos reales de estudiantes. Son públicas: un sitio que se ve desde internet no las puede usar (ver «La versión publicada»).
 
 **La portada no lista los cursos**, igual que el campus. Al curso de pruebas se
 llega por el menú tras iniciar sesión, o directamente:
@@ -147,7 +147,7 @@ Para rendir un examen en la réplica y ver el análisis en el panel hacen falta 
 
 | Pieza | Puerto | Qué es |
 |---|---|---|
-| MySQL | 3306 | contenedor `samce_mysql`, con las migraciones hasta la 011 |
+| MySQL | 3306 | contenedor `samce_mysql`, con todas las migraciones de `samce-backend/migrations`, en orden (hoy, hasta la 015) |
 | Backend | 8080 | `samce-backend`, compilado con Go |
 | Motor de análisis | 8001 | contenedor `samce-motor-local`, con el modelo 1.3.0 |
 | Moodle | 8000 | la réplica (`moodle-docker-webserver-1`) |
@@ -161,10 +161,10 @@ Las carpetas son las de la PC donde se armó la réplica (`C:\dev\...`); en otra
 docker start samce_mysql moodle-docker-db-1 moodle-docker-mailpit-1 moodle-docker-webserver-1 samce-motor-local
 ```
 
-**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`; la 010, si la consulta de columnas devuelve una fila; y la 011, si existe la tabla `session_alert_history`:
+**2. Migraciones.** En `samce-backend` se aplican a mano y no hay tabla de control (`migrations/README.md`), así que se comprueba qué hay. La 009 está si existen las tablas `session_analyses` y `session_alerts`; la 010, si la consulta de columnas devuelve una fila; la 011, si existe la tabla `session_alert_history`; la 013, si `sessions` tiene `dropped_events`; la 014, si están las tres tablas `session_seal%` y `session_verifications`, y `sessions` tiene `finalized_at`; y la 015, si `session_seals` tiene `first_attempt_at`. La 012 solo corrige horas del historial copiado por la 011, y no se corre sobre una base con sesiones selladas, porque las haría figurar como alteradas. Sin la 013 la lista de sesiones responde 500, sin la 014 una sesión entregada queda abierta, y sin la 015 no se sella:
 
 ```powershell
-docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_a%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since'; SHOW TABLES LIKE 'session_alert_history';"
+docker exec -i samce_mysql mysql -uroot -p samce -e "SHOW TABLES LIKE 'session_%'; SHOW COLUMNS FROM session_alerts LIKE 'level_since'; SHOW COLUMNS FROM sessions WHERE Field IN ('dropped_events','finalized_at'); SHOW COLUMNS FROM session_seals LIKE 'first_attempt_at';"
 ```
 
 Para una que falte, desde la carpeta de `samce-backend` (la clave, sin escribir aquí), se copia el archivo al contenedor y se aplica adentro. PowerShell no acepta `<` para pasarle un archivo a un comando, y la copia llega byte por byte, con las tildes intactas:
@@ -174,7 +174,7 @@ docker cp migrations/0xx_nombre.sql samce_mysql:/tmp/migracion.sql
 docker exec samce_mysql sh -c "mysql -uroot -p<clave> --default-character-set=utf8mb4 samce < /tmp/migracion.sql"
 ```
 
-Se aplican en orden, una por vez. La 011 se puede volver a correr sin efecto: no duplica la tabla ni las filas que copia.
+Se aplican en orden, una por vez. La 011, la 013, la 014 y la 015 se pueden volver a correr sin efecto. Si la base ya tenía sesiones, la 014 se corre otra vez después de poner el código nuevo (`samce-backend/migrations/README.md`).
 
 **3. Motor en el puerto 8001.** La imagen se construye desde la raíz de `samce-ml-engine` y fija las versiones con que se entrenó el modelo (ver su README, «Con Docker, junto a la réplica local»):
 
@@ -347,6 +347,17 @@ nada a mano.
 Las variables que espera son las que Railway inyecta al asociar un servicio
 MySQL (`MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE`),
 más `MOODLE_DATAROOT` para el volumen de datos.
+
+**Las contraseñas.** La primera instalación pide `MOODLE_ADMIN_PASS`, la del
+administrador, y no arranca sin ella ni con la del entorno local. Las cuentas de
+prueba (`docente.demo` y los alumnos) se crean con `SAMCE_DEMO_PASS`; sin esa
+variable, con una al azar, y se les pone otra desde *Administración del sitio →
+Usuarios*. **Las dos valen solo al crear las cuentas:** en un campus que ya
+existe, la contraseña se cambia desde Moodle. Uno instalado antes del 18/12/2026
+sin `MOODLE_ADMIN_PASS` quedó con la pública, y hay que cambiarla.
+
+**Los ajustes de `local_samce`** que no pone el arranque se cargan a mano la
+primera vez: `launchsecret`, `panelurl` y `backendurl`.
 
 ---
 
