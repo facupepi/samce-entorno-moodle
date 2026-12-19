@@ -37,12 +37,18 @@ YA_INSTALADO="$(mysql --skip-ssl -h"$MYSQLHOST" -P"$MYSQLPORT" -u"$MYSQLUSER" -p
     -N -e "SHOW TABLES LIKE 'mdl_config'" 2>/dev/null || true)"
 
 if [ -z "$YA_INSTALADO" ]; then
+    # Sin un valor por omisión: este sitio queda en internet, y el del entorno local está escrito en el README.
+    : "${MOODLE_ADMIN_PASS:?falta la variable MOODLE_ADMIN_PASS: la contraseña del administrador para la primera instalación}"
+    if [ "$MOODLE_ADMIN_PASS" = "Samce.2026" ]; then
+        echo "ERROR: MOODLE_ADMIN_PASS no puede ser la contraseña del entorno local, que es pública." >&2
+        exit 1
+    fi
     echo "=== Base vacía: instalando Moodle por primera vez ==="
     php /var/www/html/admin/cli/install_database.php \
         --agree-license \
         --fullname="CAMPUS VIRTUAL - FAC. REGIONAL SAN FRANCISCO" \
         --shortname="FR_SFco" \
-        --adminpass="${MOODLE_ADMIN_PASS:-Samce.2026}" \
+        --adminpass="$MOODLE_ADMIN_PASS" \
         --adminemail="${MOODLE_ADMIN_EMAIL:-admin@example.com}"
 
     echo "=== Instalación inicial del esquema completa ==="

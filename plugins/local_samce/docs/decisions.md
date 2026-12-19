@@ -316,3 +316,22 @@ borrados) el servidor dejaba entrar y el navegador volvía a pedir el aviso.
   `unfinishedattemptid`, que el servidor manda solo si tiene la constancia.
 
 Sin la constancia del servidor el aviso se sigue pidiendo igual que antes.
+
+## Lo que dice el aviso, y otros hallazgos de la revisión (0.3.34)
+
+- **El aviso informa lo que antes faltaba (F040, F041, F045).** Que un sistema
+  automático analiza las señales y puede asignar alertas y un nivel de riesgo,
+  que se ven junto al nombre; que acceden los docentes del curso y el personal
+  autorizado a supervisar, no solo «el docente responsable», porque la capacidad
+  del panel también la tiene el gestor; y que al terminar puede publicarse una
+  huella que no se borra. Sin un plazo de conservación cargado, dice además que
+  los datos pueden usarse para mejorar el análisis. Un intento ya aceptado no lo
+  vuelve a pedir.
+- **`panelurl` viene vacío (F044).** Traía el panel del equipo: un campus que se
+  olvidaba de cambiarlo mandaba a sus docentes, con sus datos, a un sitio ajeno.
+  El valor ya guardado no cambia al actualizar.
+- **Un aviso bloqueado por Moodle se reintenta (F042).** Su seguridad de cURL no
+  manda nada y no informa error: se tomaba por enviado y la sesión no se abría.
+  Ahora, sin código HTTP no hubo respuesta.
+- **El registro de privacidad de Moodle incluye al docente (F043):** lo que viaja
+  de él al abrir el panel.

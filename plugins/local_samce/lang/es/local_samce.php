@@ -14,7 +14,7 @@ $string['viewpanelgeneral'] = 'Panel SAMCE (todos mis cursos)';
 $string['launchsecret'] = 'Secreto compartido de lanzamiento';
 $string['launchsecret_desc'] = 'Secreto usado para firmar el token que se envía al panel SAMCE cuando un docente lo lanza desde un curso. Tiene que coincidir exactamente con MOODLE_LAUNCH_SECRET en samce-backend.';
 $string['panelurl'] = 'URL de callback del panel docente';
-$string['panelurl_desc'] = 'URL completa del callback de autenticación del panel docente SAMCE, adonde se envía el token de lanzamiento firmado como parámetro.';
+$string['panelurl_desc'] = 'URL completa del callback de autenticación del panel docente SAMCE de esta institución (https://<panel>/auth/callback), adonde se envía el token de lanzamiento firmado como parámetro. Mientras esté vacía, ningún docente puede entrar al panel.';
 $string['missingsecret'] = 'Todavía no se configuró el secreto de lanzamiento de local_samce (Administración del sitio > Plugins > Plugins locales > SAMCE).';
 $string['missingpanelurl'] = 'Todavía no se configuró la URL del panel docente en local_samce (Administración del sitio > Plugins > Plugins locales > SAMCE).';
 $string['nocoursesavailable'] = 'No hay ningún curso donde tengas el rol de docente con acceso al panel SAMCE.';
@@ -34,7 +34,11 @@ Qué se registra: tu identificación en el campus (identificador y nombre y apel
 
 Adónde van los datos: salen de Moodle hacia SAMCE, un servicio externo alojado en servidores en la nube, y se guardan con tu identidad cifrada.
 
-Quién accede: únicamente el/la docente responsable de este curso, a través de un panel de supervisión. Puede descargar los resultados en un archivo, con tu nombre y apellido. Ese archivo queda fuera del sistema, bajo su responsabilidad y la de la institución.
+Qué se hace con eso: un sistema automático analiza esas señales y puede asignarle a tu examen alertas y un nivel de riesgo, que se muestran junto a tu nombre. Señalan algo para revisar: no son una calificación ni prueban una falta, y la decisión siempre es del docente.
+
+Quién accede: los docentes de este curso y el personal del campus autorizado a supervisar exámenes, a través de un panel. Pueden descargar los resultados en un archivo, con tu nombre y apellido, las alertas y el nivel de riesgo. Ese archivo queda fuera del sistema, bajo su responsabilidad y la de la institución.
+
+Para poder comprobar que nadie modifique los registros, al terminar puede publicarse en una red pública (la Blockchain Federal Argentina) una huella: un código que no contiene tu nombre ni tus datos. Esa publicación no se puede borrar.
 
 Responsable de la base de datos: {$a->controller}
 
@@ -56,6 +60,11 @@ $string['privacy:metadata:samce_backend:courseid'] = 'El identificador del curso
 $string['privacy:metadata:samce_backend:quizid'] = 'El identificador y el nombre del cuestionario, su límite de tiempo y su cantidad de preguntas.';
 $string['privacy:metadata:samce_backend:timestamps'] = 'La hora de inicio y de entrega o abandono del intento.';
 $string['privacy:metadata:samce_backend:interaction'] = 'Señales técnicas de la interacción con el navegador durante el intento: cambios de foco y de visibilidad, cadencia de tecleo y movimiento del mouse sin el contenido, cantidad de caracteres copiados o pegados (nunca el texto), tamaño de ventana y pantalla completa, tiempo por pregunta, estado de la conexión, familia y versión mayor del navegador, si el dispositivo es táctil, y la aceptación del aviso de monitoreo.';
+$string['privacy:metadata:samce_panel'] = 'El panel docente de SAMCE, que se abre desde Moodle. El complemento le pasa, firmados en la dirección, los datos del docente que entra.';
+$string['privacy:metadata:samce_panel:userid'] = 'El identificador del docente en Moodle.';
+$string['privacy:metadata:samce_panel:username'] = 'El nombre de usuario del docente.';
+$string['privacy:metadata:samce_panel:fullname'] = 'El nombre completo del docente.';
+$string['privacy:metadata:samce_panel:courses'] = 'Los identificadores y nombres de los cursos que puede supervisar.';
 $string['restrictbrowser'] = 'Exigir Google Chrome en una computadora';
 $string['restrictbrowser_desc'] = 'Si está activada, los exámenes con monitoreo solo pueden rendirse con Google Chrome desde una computadora. Con otro navegador, o desde un teléfono o una tablet, el alumno recibe un aviso y no puede comenzar el examen. Nota: la restricción no distingue a Google Chrome de otros navegadores basados en el mismo motor (por ejemplo, Brave), que también serán admitidos, y no constituye un control infalible.';
 $string['browserblockedtitle'] = 'Navegador no admitido';
@@ -68,7 +77,7 @@ $string['controllercontact_desc'] = 'Quién es el responsable de la base de dato
 $string['retentionnotice'] = 'Plazo de conservación de los datos (en días)';
 $string['retentionnotice_desc'] = 'Cantidad de días que se conservan los datos, contados desde la finalización del examen (por ejemplo: 90). Se le informa al alumno en el aviso previo al examen. Este ajuste solo informa: para que los datos se borren efectivamente, el mismo plazo tiene que estar configurado en el servidor de SAMCE.';
 $string['controllerdefault'] = 'la institución educativa; todavía no se definieron los datos de contacto: consultalos con tu docente';
-$string['retentiondefault'] = 'el plazo todavía no está definido; hasta entonces los datos se conservan sin supresión automática';
+$string['retentiondefault'] = 'el plazo todavía no está definido; hasta entonces los datos se conservan sin supresión automática y pueden usarse para mejorar el sistema de análisis';
 $string['privacy:preference:notice'] = 'La hora en que viste el aviso de monitoreo de un intento de examen.';
 $string['gatenoticerequired'] = 'Antes de rendir este examen tenés que leer el aviso de monitoreo. Tocá «Comenzar intento» para verlo y continuar.';
 $string['gatebrowserrequired'] = 'Este examen se rinde únicamente con Google Chrome desde una computadora. Abrilo con Google Chrome desde una computadora para poder rendirlo.';

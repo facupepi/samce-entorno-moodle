@@ -14,7 +14,7 @@ $string['viewpanelgeneral'] = 'SAMCE panel (all my courses)';
 $string['launchsecret'] = 'Launch shared secret';
 $string['launchsecret_desc'] = 'Shared secret used to sign the token sent to the SAMCE panel when a teacher launches it from a course. Must match MOODLE_LAUNCH_SECRET on samce-backend exactly.';
 $string['panelurl'] = 'Teacher panel callback URL';
-$string['panelurl_desc'] = 'Full URL of the SAMCE teacher dashboard\'s auth callback, where the signed launch token is sent as a query parameter.';
+$string['panelurl_desc'] = 'Full URL of the auth callback of this institution\'s SAMCE teacher dashboard (https://<panel>/auth/callback), where the signed launch token is sent as a query parameter. While it is empty, no teacher can open the panel.';
 $string['missingsecret'] = 'The local_samce launch secret has not been configured yet (Site administration > Plugins > Local plugins > SAMCE).';
 $string['missingpanelurl'] = 'The local_samce teacher panel URL has not been configured yet (Site administration > Plugins > Local plugins > SAMCE).';
 $string['nocoursesavailable'] = 'There is no course where you have a teaching role with access to the SAMCE panel.';
@@ -34,7 +34,11 @@ What is recorded: your identification on the campus (identifier and full name), 
 
 Where the data goes: it leaves Moodle for SAMCE, an external service hosted on cloud servers, and is stored with your identity encrypted.
 
-Who can access it: only the teacher in charge of this course, through a monitoring panel. They can download the results as a file, with your first and last name. That file is outside the system, under their responsibility and that of the institution.
+What is done with it: an automatic system analyses those signals and may assign alerts and a risk level to your exam, which are shown next to your name. They point to something to review: they are not a grade and do not prove misconduct, and the decision is always the teacher\'s.
+
+Who can access it: the teachers of this course and the campus staff authorised to supervise exams, through a panel. They can download the results as a file, with your first and last name, the alerts and the risk level. That file is outside the system, under their responsibility and that of the institution.
+
+So that anyone can check that the records were not modified, when you finish a fingerprint may be published on a public network (the Blockchain Federal Argentina): a code that does not contain your name or your data. That publication cannot be deleted.
 
 Data controller: {$a->controller}
 
@@ -56,6 +60,11 @@ $string['privacy:metadata:samce_backend:courseid'] = 'The course identifier.';
 $string['privacy:metadata:samce_backend:quizid'] = 'The quiz identifier and name, its time limit and its number of questions.';
 $string['privacy:metadata:samce_backend:timestamps'] = 'The time the attempt started and was submitted or abandoned.';
 $string['privacy:metadata:samce_backend:interaction'] = 'Technical signals of the interaction with the browser during the attempt: focus and visibility changes, typing cadence and mouse movement without content, number of characters copied or pasted (never the text), window size and fullscreen, time per question, connection state, browser family and major version, whether the device is touch-capable, and the acceptance of the monitoring notice.';
+$string['privacy:metadata:samce_panel'] = 'The SAMCE teacher dashboard, which is opened from Moodle. The plugin hands over, signed in the address, the data of the teacher who enters.';
+$string['privacy:metadata:samce_panel:userid'] = 'The teacher\'s Moodle identifier.';
+$string['privacy:metadata:samce_panel:username'] = 'The teacher\'s username.';
+$string['privacy:metadata:samce_panel:fullname'] = 'The teacher\'s full name.';
+$string['privacy:metadata:samce_panel:courses'] = 'The identifiers and names of the courses they can supervise.';
 $string['restrictbrowser'] = 'Require Google Chrome on a computer';
 $string['restrictbrowser_desc'] = 'When enabled, monitored exams can only be taken with Google Chrome on a computer. With another browser, or from a phone or tablet, the student receives a notice and cannot start the exam. Note: the restriction does not tell Google Chrome apart from other browsers built on the same engine (for example, Brave), which will also be admitted, and it is not an infallible control.';
 $string['browserblockedtitle'] = 'Unsupported browser';
@@ -68,7 +77,7 @@ $string['controllercontact_desc'] = 'Who is the controller of the SAMCE database
 $string['retentionnotice'] = 'Data retention period (in days)';
 $string['retentionnotice_desc'] = 'Number of days the data is kept, counted from the end of the exam (for example: 90). It is shown to the student in the notice before the exam. This setting only informs: for the data to actually be deleted, the same period must be configured on the SAMCE server.';
 $string['controllerdefault'] = 'the educational institution; contact details have not been defined yet: ask your teacher';
-$string['retentiondefault'] = 'the period has not been defined yet; until then the data is kept without automatic deletion';
+$string['retentiondefault'] = 'the period has not been defined yet; until then the data is kept without automatic deletion and may be used to improve the analysis system';
 $string['privacy:preference:notice'] = 'The time you saw the monitoring notice of an exam attempt.';
 $string['gatenoticerequired'] = 'Before taking this exam you must read the monitoring notice. Tap "Attempt quiz now" to see it and continue.';
 $string['gatebrowserrequired'] = 'This exam can only be taken with Google Chrome on a computer. Open it with Google Chrome on a computer to take it.';

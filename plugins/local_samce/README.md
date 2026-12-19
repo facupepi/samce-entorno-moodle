@@ -20,7 +20,8 @@ Hay dos puertas:
 
 **Desde un curso.** `lib.php` agrega *Panel de supervisión SAMCE* a la
 navegación del curso, y sólo lo ve quien tenga la capacidad
-`local/samce:viewpanel`, que por defecto tienen los dos roles de profesor. Al
+`local/samce:viewpanel`, que por defecto tienen los dos roles de profesor y el de
+gestor. Los gestores y los administradores del sitio ven todos los cursos. Al
 pulsarlo, `launch.php` vuelve a comprobar la capacidad, arma el token con la
 identidad del docente y del curso, y redirige al panel.
 
@@ -208,7 +209,7 @@ En *Administración del sitio → Extensiones → Extensiones locales → SAMCE*
 | Ajuste | Qué es |
 |---|---|
 | `launchsecret` | el secreto compartido con el backend, que firma los dos tipos de aviso |
-| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. **No viene vacío**: trae el panel del equipo, así que en un campus propio se cambia siempre. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
+| `panelurl` | el callback del panel, `https://<panel>/auth/callback`. Viene **vacío**: mientras no se cargue, el ingreso al panel avisa que falta. También exige `https://`, al guardarla y en cada ingreso: con un valor viejo sin cifrar el lanzamiento se corta con un mensaje y los ajustes lo avisan |
 | `backendurl` | el endpoint de eventos, `https://<backend>/sessions/moodle-event`; la URL de `/sessions/moodle-events` se deriva de ésta, así que tiene que terminar en `/sessions/moodle-event`. Con `https://`, salvo en la propia computadora (`localhost`, `127.0.0.1` o `host.docker.internal`): sin cifrar no se manda nada. Si lo guardado no sirve (por ejemplo, un `http://` de antes de la 0.3.31), la página de ajustes muestra arriba de este campo que el monitoreo está apagado |
 | `capture_enabled` | enciende el registro de las señales de interacción. Viene **apagado** por defecto: con el ajuste apagado no se registra ni se envía ningún evento. Encendido, vale para **todos los cuestionarios del campus**: no hay un ajuste por curso ni por cuestionario |
 | `restrict_browser` | exige Google Chrome en una computadora para rendir un examen monitoreado. Viene **encendido**: con `capture_enabled`, todos los cuestionarios del campus pasan a exigirlo |
@@ -253,6 +254,14 @@ backend. Se genera con `openssl rand -hex 32` y no se versiona en ningún lado.
    `debugging()` con el motivo.
 4. Verificar con un intento de prueba: aparece el aviso de monitoreo, la barra
    al pie de la página y, en el panel, la sesión con sus eventos.
+
+**Si el backend está en la red interna o en otro puerto**, Moodle lo bloquea de
+fábrica: su seguridad de cURL no deja salir pedidos a `localhost`, `127.0.0.0/8`,
+`10.0.0.0/8`, `172.16.0.0/12` ni `192.168.0.0/16`, ni a puertos que no sean 80 y
+443. Se cambia en *Administración del sitio → General → Seguridad → Seguridad HTTP*, sacando
+de la lista de bloqueados solo lo que haga falta y agregando el puerto. Mientras
+esté bloqueado no se abre ninguna sesión: con `debugging` activado, el motivo
+queda escrito al empezar un intento.
 
 Cada cambio del complemento sube `version.php`; sin eso Moodle no recarga los
 observers ni los textos.

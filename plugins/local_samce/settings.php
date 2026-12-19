@@ -22,7 +22,7 @@ if ($hassiteconfig) {
         'local_samce/panelurl',
         get_string('panelurl', 'local_samce'),
         get_string('panelurl_desc', 'local_samce'),
-        'https://samce-teacher-dashboard.vercel.app/auth/callback',
+        '',
         PARAM_URL
     ));
 
