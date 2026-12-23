@@ -144,7 +144,8 @@ bloqueo de escritura de la sesión, y una demora de SAMCE trabaría la página
 siguiente del alumno, que necesita esa misma sesión. Los avisos de inicio y
 entrega del observer también tienen tiempos propios: esperan hasta 0,5 s para
 conectar y 0,8 s en total. Si no alcanzan, los reintenta una tarea en segundo
-plano, que espera hasta 2 s y 5 s.
+plano, que espera hasta 2 s y 5 s. Un aviso que el backend rechaza por su contenido
+no se reintenta, porque volvería a recibir la misma respuesta (versión 0.3.35).
 
 **Qué pasa con lo que no salió.** Los eventos esperan en una cola guardada en
 `sessionStorage`, que sobrevive a la recarga de la página (cada pregunta de un
@@ -171,8 +172,10 @@ está en `docs/decisions.md`.
 
 **El aviso de privacidad, antes de que exista el intento.** En la página del
 cuestionario, «Comenzar intento» abre primero el aviso: qué se registra, adónde
-van los datos, quién accede (y que puede descargar los resultados), el responsable, el plazo de conservación y los
-derechos del alumno. Solo con «Leí el aviso y continúo» se crea el intento; con
+van los datos, que un sistema automático los analiza y puede asignar alertas y un
+nivel de riesgo, quién accede (y que puede descargar los resultados), que al
+terminar puede publicarse una huella que no se borra, el responsable, el plazo de
+conservación y los derechos del alumno. Solo con «Leí el aviso y continúo» se crea el intento; con
 «Volver» no se crea nada. La constancia queda en el servidor, con la hora, y la
 captura no arranca sin ella. El aviso se acepta una vez por intento: al entrar de
 nuevo a un intento aceptado (tras un corte, o desde otro navegador) no vuelve a
