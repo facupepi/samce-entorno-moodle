@@ -1,6 +1,6 @@
 # réplica del Campus Virtual: estado al cierre del Sprint 5
 
-En este sprint (01/12/2026 al 31/12/2026) la réplica publicada pasó a tener su propia institución y el complemento 0.3.36, y la réplica local fue el lugar donde se ejecutaron los casos de prueba y las pruebas de extremo a extremo.
+En este sprint la réplica publicada pasó a tener su propia institución y el complemento 0.3.36, y la réplica local fue el lugar donde se ejecutaron los casos de prueba y las pruebas de extremo a extremo.
 
 - **La institución de la réplica (TT_S5_05):** `scripts/4_institucion.php` carga el nombre, el sitio, el contacto y el logo en el complemento. En Railway corre en cada arranque, carga los textos una sola vez y repone el logo si el archivo se perdió. En la réplica local se corre a mano, con los pasos del README.
 - **El complemento 0.3.36:** copiado en `plugins/local_samce` con el #45, versión `2026122200`. Son 94 archivos idénticos a los del complemento, ahora también en el README y en `docs/`. Quedan afuera solo `dev/` y `.github/`.

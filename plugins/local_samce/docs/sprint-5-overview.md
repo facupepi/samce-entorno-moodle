@@ -1,6 +1,6 @@
 # complemento de Moodle: estado al cierre del Sprint 5
 
-El complemento de Moodle registra el comportamiento del alumno durante el examen y se lo manda al backend. En este sprint (01/12/2026 al 31/12/2026) pasó de la versión 0.3.29 a la **0.3.36**.
+El complemento de Moodle registra el comportamiento del alumno durante el examen y se lo manda al backend. En este sprint pasó de la versión 0.3.29 a la **0.3.36**.
 
 - **Los datos de la institución (TT_S5_05):** nombre, sitio web, contacto y logo, opcionales, en los ajustes del complemento. Viajan firmados en los dos lanzamientos y el panel los muestra en su barra y en su pie. Sin el nombre no viaja ninguno.
 - **Se validan al guardarlos:** hasta 120, 255 y 200 caracteres, sin HTML, el sitio con `https://`, y el logo en PNG o JPG de hasta 200 KB. Un sitio, un contacto o un logo que el backend no aceptaría no viaja, y el resto sí.
