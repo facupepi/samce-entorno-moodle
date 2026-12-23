@@ -60,14 +60,40 @@ class institution {
         if (preg_match('/[<>\x00-\x1F\x7F-\x9F]/u', $value) !== 0) {
             return 'institutionnotplain';
         }
-        if ($web) {
-            $parts = parse_url($value);
-            if (!is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' ||
-                    empty($parts['host']) || isset($parts['user'])) {
-                return 'institutionnothttps';
-            }
+        if ($web && !self::web_address_ok($value)) {
+            return 'institutionnothttps';
         }
         return null;
+    }
+
+    /**
+     * Si el backend va a poder leer esta dirección: https con un host o, con
+     * `$local`, también http de la propia computadora. `parse_url` de PHP deja
+     * pasar direcciones que `url.Parse` de Go rechaza (un espacio o un «%» en el
+     * host, un «%» sin sus dos dígitos en la ruta), y con una de esas el backend
+     * descarta la institución entera. Por eso se controla además cada parte, con
+     * reglas iguales o más estrictas que las de Go.
+     */
+    private static function web_address_ok(string $url, bool $local = false): bool {
+        $parts = parse_url($url);
+        // Esquema, host (un nombre o una IPv6 entre corchetes), puerto y el resto.
+        if (!is_array($parts) || !preg_match(
+                '~^(https?)://(\[[0-9a-f:.]+\]|[a-z0-9._\~!$&\'()*+,;=\-\x80-\xFF]+)(?::[0-9]*)?([/?#].*)?$~iD',
+                $url, $match)) {
+            return false;
+        }
+        $host = $match[2];
+        if ($host[0] === '[' && filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return false;
+        }
+        // Go revisa los «%» de la ruta y del fragmento, y no los de la consulta.
+        $rest = explode('#', $match[3] ?? '', 2);
+        $checked = explode('?', $rest[0], 2)[0] . '#' . ($rest[1] ?? '');
+        if (preg_match('/%(?![0-9a-f]{2})/i', $checked)) {
+            return false;
+        }
+        $scheme = strtolower($match[1]);
+        return $scheme === 'https' || ($local && in_array($host, ['localhost', '127.0.0.1'], true));
     }
 
     /**
@@ -82,12 +108,7 @@ class institution {
                 preg_match('/[<>\x00-\x1F\x7F-\x9F]/u', $url) !== 0) {
             return false;
         }
-        $parts = parse_url($url);
-        if (!is_array($parts) || empty($parts['host']) || isset($parts['user'])) {
-            return false;
-        }
-        $scheme = strtolower($parts['scheme'] ?? '');
-        return $scheme === 'https' || ($scheme === 'http' && in_array($parts['host'], ['localhost', '127.0.0.1'], true));
+        return self::web_address_ok($url, true);
     }
 
     /**
@@ -119,12 +140,16 @@ class institution {
      * archivo con un nombre muy largo, arman una dirección que el backend
      * rechaza, y con ella descartaría la institución entera, nombre incluido
      * (auditoría del Sprint 5, H1). Así se pierde solo el logo.
+     *
+     * Con el sitio y el contacto pasa lo mismo: uno que quedó guardado sin pasar
+     * por el control de los ajustes (de una versión anterior, o puesto por
+     * consola) no viaja, y el resto sí. Un nombre que no sirve deja sin bloque.
      */
     public static function claim(string $name, string $url, string $contact, string $logourl): ?array {
         $claim = array_filter([
-            'name'     => self::trim_text($name),
-            'url'      => self::trim_text($url),
-            'contact'  => self::trim_text($contact),
+            'name'     => self::error($name, self::NAME_MAX) === null ? self::trim_text($name) : '',
+            'url'      => self::error($url, self::URL_MAX, true) === null ? self::trim_text($url) : '',
+            'contact'  => self::error($contact, self::CONTACT_MAX) === null ? self::trim_text($contact) : '',
             'logo_url' => self::logo_url_ok($logourl) ? $logourl : '',
         ], function ($value) {
             return $value !== '';

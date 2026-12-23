@@ -20,19 +20,25 @@ defined('MOODLE_INTERNAL') || die();
 class token_signer {
 
     /**
-     * Hasta cuántos caracteres puede medir un token de lanzamiento. El backend
-     * lee hasta 16 KiB de cuerpo en POST /auth/moodle/verify
-     * (handlers/request_limits.go, maxTokenRequestBytes), y el token viaja ahí
-     * dentro de un JSON. Si ese tope cambia, este cambia con él.
+     * Hasta cuántos caracteres puede medir la dirección completa del
+     * lanzamiento: la del panel con el token. Vercel, que sirve el panel,
+     * contesta 414 a partir de 14 KB de dirección, y el docente vería la página
+     * de error de Vercel en lugar del aviso de Moodle. Con este tope queda margen.
+     *
+     * También deja al token dentro de los 16 KiB de cuerpo que lee el backend
+     * en POST /auth/moodle/verify (handlers/request_limits.go,
+     * maxTokenRequestBytes). Si alguno de los dos límites baja, este baja con él.
      */
-    const MAX_LAUNCH_TOKEN_CHARS = 16000;
+    const MAX_LAUNCH_URL_CHARS = 13000;
 
     /**
-     * Si el backend va a poder leer este token de lanzamiento. El general lleva
-     * todos los cursos del docente, así que puede no entrar.
+     * Si el panel va a poder abrir esta dirección de lanzamiento. La general
+     * lleva todos los cursos del docente, así que puede no entrar.
+     *
+     * @param string $url La dirección completa, con el token y sus parámetros.
      */
-    public static function fits_launch(string $token): bool {
-        return strlen($token) <= self::MAX_LAUNCH_TOKEN_CHARS;
+    public static function fits_launch(string $url): bool {
+        return strlen($url) <= self::MAX_LAUNCH_URL_CHARS;
     }
 
     /**
