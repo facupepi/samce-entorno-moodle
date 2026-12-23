@@ -298,6 +298,14 @@ En el Sprint 4, sobre la misma cadena local, se ejecutaron:
 
 Las sesiones de esos casos se rindieron con `rend01` a `rend07`, y todos los casos quedaron aprobados.
 
+En el Sprint 5, también sobre la cadena local, se ejecutaron:
+
+- **Los casos de prueba CP38 a CP47**, del historial de sesiones finalizadas (HU07), la exportación de resultados en CSV y PDF (HU08) y la huella de cada sesión en la Blockchain Federal Argentina con su verificación (HU09).
+- **Las pruebas de extremo a extremo (TT_S6_01)**: el recorrido completo, la alteración de los registros que la verificación detecta, la falla de la red que no se informa como alteración, y el panel con una institución cargada y sin ninguna.
+- **Los casos CP08 a CP37**, de los sprints anteriores, repetidos como regresión.
+
+Todos los casos quedaron aprobados.
+
 ### Lo que se hizo sobre la réplica publicada
 
 En el Sprint 4, la réplica publicada en Railway fue el campus de la validación inicial con personas:
@@ -333,7 +341,8 @@ proyecto y deja los ajustes de PHP que hacen falta.
 Lo que no puede hacer en el build lo hace `deploy/entrypoint.sh` en cada
 arranque, porque depende de la base de datos: espera a MySQL, instala el esquema
 si la base está vacía, y después aplica el idioma, el tema, el registro de
-complementos, el contenido de prueba y la identidad visual.
+complementos, el contenido de prueba, la identidad visual y los datos de la
+institución que muestra el panel (`scripts/4_institucion.php`).
 
 **La captura de eventos de interacción del alumno** (`local_samce`) viene
 apagada por defecto. En la versión publicada se enciende con la variable de
@@ -374,6 +383,7 @@ primera vez: `launchsecret`, `panelurl` y `backendurl`.
 | [05-known-issues.md](docs/05-known-issues.md) | Las trampas que ya costaron horas |
 | [sprint-3-overview.md](docs/sprint-3-overview.md) | Cómo quedó la réplica al cierre del Sprint 3 y los pull requests del sprint |
 | [sprint-4-overview.md](docs/sprint-4-overview.md) | Cómo quedó la réplica al cierre del Sprint 4 y los pull requests del sprint |
+| [sprint-5-overview.md](docs/sprint-5-overview.md) | Cómo quedó la réplica al cierre del Sprint 5 y los pull requests del sprint |
 
 Si algo no funciona, **empezá por
 [05-known-issues.md](docs/05-known-issues.md)**: es probable que
