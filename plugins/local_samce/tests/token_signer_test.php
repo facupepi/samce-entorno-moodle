@@ -65,12 +65,19 @@ class token_signer_test extends \PHPUnit\Framework\TestCase {
         $this->assertNotSame($tokenA, $tokenB);
     }
 
-    /** El tope es el del cuerpo que lee el backend: 16 KiB con el JSON que envuelve al token. */
-    public function test_a_launch_token_has_to_fit_in_the_request(): void {
-        $largest = str_repeat('a', token_signer::MAX_LAUNCH_TOKEN_CHARS);
+    /**
+     * La dirección entera tiene que quedar con margen bajo los 14 KB de Vercel, y
+     * el token que lleva, dentro de los 16 KiB de cuerpo que lee el backend.
+     */
+    public function test_a_launch_url_has_to_fit_in_the_panel_server(): void {
+        $prefix = 'https://panel.example/?token=';
+        $largest = $prefix . str_repeat('a', token_signer::MAX_LAUNCH_URL_CHARS - strlen($prefix));
         $this->assertTrue(token_signer::fits_launch($largest));
-        $this->assertLessThanOrEqual(16 * 1024, strlen(json_encode(['token' => $largest])));
         $this->assertFalse(token_signer::fits_launch($largest . 'a'));
+        $this->assertLessThanOrEqual(14000 - 1000, strlen($largest));
+        $this->assertLessThanOrEqual(16 * 1024, strlen(json_encode(['token' => $largest])));
+        // Lo que daba 414: una dirección de más de 14 KB.
+        $this->assertFalse(token_signer::fits_launch($prefix . str_repeat('a', 14 * 1024)));
     }
 
     public function test_token_has_no_padding_or_url_unsafe_characters(): void {

@@ -361,3 +361,17 @@ Sin la constancia del servidor el aviso se sigue pidiendo igual que antes.
   consultarlo con su docente.
 - **Un nombre de institución hecho solo de espacios Unicode es un nombre vacío
   (F197)**, como para el backend.
+
+## El tope del lanzamiento es el de la dirección, y el sitio se controla como en el backend (0.3.36)
+
+- **El lanzamiento general se corta por el largo de la dirección (F188).** El tope
+  anterior, 16.000 caracteres de token, era el del cuerpo que lee el backend,
+  pero antes el token viaja en la dirección del panel, y Vercel contesta 414 a
+  partir de 14 KB. `token_signer::fits_launch()` mide ahora la dirección entera,
+  con el dominio y los parámetros, y admite hasta 13.000 caracteres.
+- **El sitio web que el backend no puede leer no se guarda ni viaja (F197).**
+  `parse_url` de PHP acepta direcciones que `url.Parse` de Go rechaza, como
+  `https://exa mple.com` o `https://campus.example/%zz`, y con ellas el backend
+  descartaba la institución entera. `institution` controla además el host, el
+  puerto y los `%`, para el sitio y para el logo. `claim()` aplica las reglas de
+  los ajustes a lo que ya estaba guardado.

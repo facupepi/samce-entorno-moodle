@@ -107,4 +107,4 @@ $string['institutiontoolong'] = 'Es demasiado largo: admite hasta {$a} caractere
 $string['institutionlogotoobig'] = 'La imagen es demasiado grande: admite hasta 200 KB.';
 $string['institutionlogonotimage'] = 'El archivo no es una imagen PNG o JPG.';
 $string['institutionnotplain'] = 'No puede llevar los signos < y > ni saltos de línea.';
-$string['institutionnothttps'] = 'Tiene que ser una dirección completa que empiece con https://, por ejemplo https://www.ejemplo.edu.ar.';
+$string['institutionnothttps'] = 'Tiene que ser una dirección completa que empiece con https://, sin espacios, por ejemplo https://www.ejemplo.edu.ar.';

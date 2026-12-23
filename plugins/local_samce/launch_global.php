@@ -71,10 +71,11 @@ $claims = [
 ] + institution::launch_claims();
 
 $token = token_signer::sign($claims, $secret);
-// Con demasiados cursos el backend no lee el pedido, y el panel diría que el
-// enlace venció: se corta acá, con el motivo y la otra forma de entrar.
-if (!token_signer::fits_launch($token)) {
+$url = new moodle_url($panelurl, ['token' => $token]);
+// Con demasiados cursos la dirección no entra en el servidor del panel: se corta
+// acá, con el motivo y la otra forma de entrar.
+if (!token_signer::fits_launch($url->out(false))) {
     throw new moodle_exception('toomanycourses', 'local_samce');
 }
 
-redirect(new moodle_url($panelurl, ['token' => $token]));
+redirect($url);

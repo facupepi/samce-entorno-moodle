@@ -35,8 +35,9 @@ la tiene y arma el token con la lista completa en lugar de un curso único.
 
 Esa lista se resuelve de nuevo en cada lanzamiento, así que la relación entre
 docente y curso no se guarda en ninguna parte: Moodle sigue siendo el único que
-la sabe. Con demasiados cursos (más de cien, según el largo de sus nombres) la
-lista no entra en el pedido que acepta el backend: el complemento lo dice y
+la sabe. Con demasiados cursos (desde unos 80 a 150, según el largo de sus
+nombres y los datos de la institución) la dirección del lanzamiento pasaría los
+13.000 caracteres y el servidor del panel no la abriría: el complemento lo dice y
 propone entrar desde cada curso.
 
 El token lo firma `classes/token_signer.php` con HMAC-SHA256 y dura sesenta
@@ -232,7 +233,10 @@ docente. Sin el nombre no viaja ninguno, y el panel dice solo SAMCE. Si
 `controllercontact` está vacío, el aviso al alumno nombra como responsable de los
 datos a esta institución, con su contacto, y si no lo tiene cargado le dice que
 lo consulte con su docente; el resto del aviso es igual para todas. Un texto con
-HTML, demasiado largo o un sitio sin `https://` no se puede guardar, porque el backend descartaría la institución entera. Por lo mismo, si
+HTML, demasiado largo, o un sitio sin `https://` o que el backend no pueda leer
+(un espacio en el nombre del servidor, un `%` suelto en la ruta) no se puede
+guardar, porque el backend descartaría la institución entera. Si un valor así
+quedó guardado de antes, no viaja. Por lo mismo, si
 la dirección del logo no la acepta el backend (un campus servido por `http://`
 que no es la propia computadora, o una dirección de más de 512 caracteres), el
 lanzamiento lleva la institución sin el logo. El logo tiene que ser PNG o JPG

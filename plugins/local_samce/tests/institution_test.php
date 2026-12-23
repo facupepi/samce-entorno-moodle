@@ -47,6 +47,30 @@ class institution_test extends \PHPUnit\Framework\TestCase {
         }
     }
 
+    /** F197: lo que `url.Parse` del backend rechaza no se puede guardar ni viaja. */
+    public function test_a_website_the_backend_would_reject_is_not_saved_nor_sent(): void {
+        foreach (['https://exa mple.com', 'https://exa%mple.com', 'https://campus.example/%zz',
+                'https://campus.example/100%', 'https://campus.example/a#%g1', 'https://exa%41mple.com',
+                'https://exa\\mple.com', 'https://exa{mple}.com', 'https://[campus].example', 'https://[abc]/',
+                'https://campus.example:abc/', 'https://a:1:2/', 'https://:443/x'] as $value) {
+            $this->assertSame('institutionnothttps', institution::error($value, 255, true), $value);
+            $this->assertSame(['name' => 'Instituto', 'contact' => 'a@i.example'],
+                institution::claim('Instituto', $value, 'a@i.example', ''), $value);
+            $this->assertFalse(institution::logo_url_ok($value), $value);
+        }
+        // Lo que Go sí lee se sigue aceptando: escapes bien escritos, «%» en la consulta, puerto, IPv6 y acentos.
+        foreach (['https://campus.example/sede%20central', 'https://campus.example/?q=100%',
+                'https://campus.example:8443/a b#c%C3%B1', 'https://[2001:db8::1]:8443/', 'https://ñandú.edu.ar'] as $value) {
+            $this->assertNull(institution::error($value, 255, true), $value);
+        }
+    }
+
+    /** Un dato guardado sin pasar por los ajustes no hace que el backend descarte el bloque. */
+    public function test_a_stored_value_the_backend_would_reject_does_not_travel(): void {
+        $this->assertSame(['name' => 'Instituto'], institution::claim('Instituto', 'http://i.example', '<a>', ''));
+        $this->assertNull(institution::claim(str_repeat('a', institution::NAME_MAX + 1), '', 'a@i.example', ''));
+    }
+
     public function test_the_claim_has_only_what_is_set(): void {
         $this->assertSame(
             ['name' => 'Instituto', 'url' => 'https://i.example', 'contact' => 'a@i.example', 'logo_url' => 'https://c.example/l.png'],
